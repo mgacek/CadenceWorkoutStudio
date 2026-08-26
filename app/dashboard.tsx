@@ -1,10 +1,13 @@
 'use client';
 
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import { analyzeActivity } from './lib/activity-analysis';
 import type { Activity, CoachingAnalysis as Analysis, DashboardData as Data, RiderProfile as Profile } from './lib/cadence-repository';
 import { canonicalSyntheticData, createBrowserCadenceRepository } from './lib/synthetic-cadence-repository';
 import { summarizeWeek } from './lib/training';
+import { createCadenceServices } from './lib/cadence-services';
+import { registerCadenceTools } from './lib/webmcp-tools';
+import type { LegFeel, WorkoutDecision } from './lib/workout-decision';
 
 type IconName = 'home'|'activity'|'insights'|'plan'|'profile'|'add'|'sync'|'check'|'bolt'|'wave'|'arrow'|'more'|'close';
 
@@ -44,6 +47,11 @@ export default function Dashboard() {
   const [profile,setProfile] = useState<Profile>(fallback.profile);
   const [loading,setLoading] = useState(true);
   const [activeSection,setActiveSection] = useState('today');
+  const [visiblePreviewId,setVisiblePreviewId] = useState<string|undefined>();
+  const visiblePreviewRef = useRef<string|undefined>(undefined);
+  const [decisionError,setDecisionError] = useState('');
+  const [decisionBusy,setDecisionBusy] = useState(false);
+  const decisionRef = useRef<HTMLElement|null>(null);
 
   const refresh = () => {
     const next=createBrowserCadenceRepository().getDashboard();
@@ -55,6 +63,20 @@ export default function Dashboard() {
   useEffect(()=>{
     const refreshTimer=window.setTimeout(refresh,0);
     return ()=>window.clearTimeout(refreshTimer);
+  },[]);
+  useEffect(()=>{visiblePreviewRef.current=visiblePreviewId},[visiblePreviewId]);
+  useEffect(()=>{
+    if(!document.modelContext?.registerTool)return;
+    let disposed=false;
+    let unregister:(()=>void)|undefined;
+    const services=createCadenceServices(createBrowserCadenceRepository(),{
+      visiblePreviewId:()=>visiblePreviewRef.current,
+      showDecision:(previewId)=>{setVisiblePreviewId(previewId);window.setTimeout(()=>decisionRef.current?.focus(),0)},
+      showActivity:(activityId)=>{const current=createBrowserCadenceRepository().getDashboard();const found=current.activities.find(item=>item.id===activityId);if(found){setSelectedActivity(found);setModal('activity-analysis')}},
+      changed:(next)=>setData(next),
+    });
+    registerCadenceTools(document.modelContext,services).then((cleanup)=>{if(disposed)cleanup();else unregister=cleanup}).catch((error)=>setDecisionError(error instanceof Error?error.message:'Site tools could not be registered.'));
+    return()=>{disposed=true;unregister?.()};
   },[]);
   useEffect(()=>{
     const updateActiveSection=()=>setActiveSection(window.location.hash.slice(1)||'today');
@@ -82,8 +104,18 @@ export default function Dashboard() {
   function saveProfile(e:FormEvent){e.preventDefault();setData(createBrowserCadenceRepository().updateProfile(profile));setModal(null);showToast('Synthetic rider profile saved in this browser');}
   function addActivity(e:FormEvent<HTMLFormElement>){e.preventDefault();const body=Object.fromEntries(new FormData(e.currentTarget));const next=createBrowserCadenceRepository().addActivity({sport:String(body.sport||'cycling'),title:String(body.title||'Activity'),activity_date:String(body.activity_date||localDateValue()),duration_minutes:Number(body.duration_minutes)||0,training_load:Number(body.training_load)||0,distance_km:null,avg_power:null,notes:String(body.notes||'')});setData(next);setModal(null);showToast('Demo activity saved in this browser');}
   function submitFeedback(answer:'yes'|'not-yet'){setData(createBrowserCadenceRepository().saveFeedback(analysis.id,answer));showToast('Thanks — demo feedback was saved locally.');}
-  function resetDemo(){const next=createBrowserCadenceRepository().reset();setData(next);setProfile(next.profile);setModal(null);showToast('Synthetic demo reset');}
+  function resetDemo(){const next=createBrowserCadenceRepository().reset();setData(next);setProfile(next.profile);setVisiblePreviewId(undefined);setDecisionError('');setModal(null);showToast('Synthetic demo reset');}
   const openActivity = (activity:Activity) => { setSelectedActivity(activity); setModal('activity-analysis'); };
+  const services=()=>createCadenceServices(createBrowserCadenceRepository(),{
+    visiblePreviewId:()=>visiblePreviewRef.current,
+    showDecision:(previewId)=>{visiblePreviewRef.current=previewId;setVisiblePreviewId(previewId);window.setTimeout(()=>decisionRef.current?.focus(),0)},
+    changed:(next)=>setData(next),
+  });
+  const runDecision=(operation:()=>unknown,success:string)=>{setDecisionBusy(true);setDecisionError('');try{operation();showToast(success)}catch(error){setDecisionError(error instanceof Error?error.message:'The decision could not be updated.')}finally{setDecisionBusy(false)}};
+  function previewDecision(constraints:{availableMinutes:number;legFeel:LegFeel;preserveProtectedSession:boolean}){runDecision(()=>services().previewWorkoutAdjustment(constraints),'Proposal staged for review');}
+  function authorizeDecision(previewId:string){runDecision(()=>services().authorizeWorkoutAdjustment(previewId),'Exact proposal authorized');}
+  function applyDecision(previewId:string){runDecision(()=>services().applyWorkoutAdjustment(previewId),'Workout adjustment applied');}
+  function discardDecision(previewId:string){runDecision(()=>services().discardWorkoutAdjustment(previewId),'Original workout kept');}
 
   return <main className="app-shell">
     <aside className="sidebar">
@@ -96,18 +128,63 @@ export default function Dashboard() {
       <header className="topbar"><div><span className="eyebrow">{displayDate}</span><h1>Good morning, {data.profile.name}.</h1></div><div className="top-actions"><span className="demo-badge"><Icon name="check"/> Synthetic challenge demo</span><button className="add-button" onClick={()=>setModal('activity')} aria-label="Add demo activity"><Icon name="add"/> <span>Add activity</span></button><button className="reset-button" onClick={resetDemo}>Reset demo</button></div></header>
       <section className="readiness" id="today"><div className="readiness-copy"><span className="section-label"><i className="status-dot"/> TODAY&apos;S READINESS · SYNTHETIC</span><h2>{recoveryDay?'You’re ready to absorb.':'You’re ready to build.'}</h2><p>{recoveryDay?analysis.narrative:data.readiness.rationale}</p><div className="recommendation" id="plan"><div className="workout-icon"><Icon name="wave" size={20}/></div><div><span className="mini-label">TODAY&apos;S WORKOUT · {data.today_workout.duration_minutes} MIN</span><h3>{data.today_workout.name}</h3><p>Protected: {data.protected_sessions[0].day} · {data.protected_sessions[0].name} · {formatMinutes(data.protected_sessions[0].duration_minutes)}</p></div><button className="start-button" onClick={()=>setModal(recoveryDay?'analysis':'workout')}>{recoveryDay?'See guidance':'View workout'} <Icon name="arrow"/></button></div></div><div className="score-card"><div className="score-ring" style={{background:`conic-gradient(var(--green) 0 ${data.readiness.score}%,#edf0eb ${data.readiness.score}%)`}}><div><strong>{data.readiness.score}</strong><span>MODERATE</span></div></div><div className="score-metrics"><div className="score-row"><span>Readiness</span><b>{data.readiness.recovery_status}</b><i className="positive">{data.readiness.score}/100</i></div><div className="score-row"><span>TSB · Form</span><b>{data.readiness.form_status}</b><i>{formatTsb(data.readiness.tsb)}</i></div><div className="score-row"><span>Context</span><b>Fictional</b><i>v1</i></div></div><div className="demo-source"><Icon name="check"/><span><b>Resettable synthetic rider</b><small>Stored only in this browser · not medical guidance</small></span></div></div></section>
 
+      <DecisionWorkspace ref={decisionRef} decision={data.workout_decision} visiblePreviewId={visiblePreviewId} error={decisionError} busy={decisionBusy} onPreview={previewDecision} onAuthorize={authorizeDecision} onApply={applyDecision} onDiscard={discardDecision}/>
+
       <section className="dashboard-grid"><article className="panel weekly" id="insights"><div className="panel-heading"><div><span className="section-label">THIS WEEK</span><h2>Training balance</h2></div><button className="text-button" onClick={()=>setModal('analysis')}>Full analysis <Icon name="arrow" size={14}/></button></div><div className="week-summary"><div className="load-number"><strong>{weeklyLoad}</strong><span>LOAD</span><small>of 350 target</small></div><div className="bars" aria-label="Weekly training load chart">{week.dailyLoads.map((load,i)=><div className="bar-item" key={i}><span className={i===todayIndex?'bar today':'bar'} style={{height:`${load ? Math.max(12,Math.round(load/maxDailyLoad*82)) : 0}%`}}/><small>{['M','T','W','T','F','S','S'][i]}</small></div>)}</div></div><p className="week-note"><b>{weeklyLoad >= 210 ? 'Absorb the work.' : 'Building steadily.'}</b> {week.activityCount} {week.activityCount===1?'activity has':'activities have'} contributed {weeklyLoad} load since Monday. Use the daily bars to place the next hard session after enough recovery.</p></article>
       <article className="panel coach-note"><div className="note-top"><span className="coach-avatar">C</span><div><span className="section-label">COACH&apos;S NOTE</span><h2>{analysis.title}</h2></div></div><p>{analysis.narrative}</p><div className="lesson"><span>LEARN THIS · {analysis.lesson_title}</span><p>{analysis.lesson_body}</p></div><button className="text-button" onClick={()=>setModal('analysis')}>Continue the narrative <Icon name="arrow" size={14}/></button></article></section>
 
       <section className="memory-strip"><div><span className="section-label">COACHING MEMORY</span><h2>Your coach is learning how you respond.</h2></div><p>{data.memories[0]?.insight || 'Patterns will appear as your activity history grows.'}</p><span className="confidence">{data.memories[0]?.confidence || 0}% confidence · {data.memories[0]?.evidence_count || 0} observations</span></section>
 
       <section className="activity-section" id="activities"><div className="panel-heading"><div><span className="section-label">RECENT · SYNTHETIC</span><h2>Activity timeline</h2></div><button className="text-button" onClick={()=>setModal('activity')}>Add demo activity <Icon name="add" size={14}/></button></div><div className="activity-list">{data.activities.length?data.activities.slice(0,5).map((activity)=><button className="activity" type="button" key={activity.id} onClick={()=>openActivity(activity)} aria-label={`Analyze ${activity.title}`}><time><b>{activity.activity_date.slice(-2)}</b><span>{new Date(activity.activity_date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'}).toUpperCase()}</span></time><span className={`activity-mark ${activity.sport==='cycling'?'steady':'easy'}`}><Icon name={activity.sport==='cycling'?'wave':'activity'} size={15}/></span><span className="activity-name"><strong>{activity.title}</strong><small>{activity.sport==='cycling'?'Cycling':'Supporting activity'} · {activity.source==='synthetic'?'Synthetic':'Demo edit'}</small></span><span className="activity-metric"><small>TIME</small><strong>{formatMinutes(activity.duration_minutes)}</strong></span><span className="activity-metric"><small>LOAD</small><strong>{activity.training_load}</strong></span><span className="activity-arrow" aria-hidden="true"><Icon name="arrow" size={16}/></span></button>):<div className="activity-empty"><span className="activity-mark"><Icon name="activity"/></span><div><strong>Your demo timeline is ready.</strong><p>Add a local activity or reset the synthetic scenario.</p></div><button className="add-button" onClick={()=>setModal('activity')}><Icon name="add"/> <span>Add activity</span></button></div>}</div></section>
+      <section className="decision-activity" aria-labelledby="decision-activity-heading"><div><span className="section-label">SHARED ACTIVITY</span><h2 id="decision-activity-heading">Recent decision events</h2></div>{data.activity_log.length?<ol>{data.activity_log.slice(0,5).map(item=><li key={item.id}><span className={`actor ${item.actor}`}>{item.actor==='site_tool'?'SITE TOOL':'HUMAN UI'}</span><p>{item.summary}</p><time>{new Date(item.timestamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</time></li>)}</ol>:<p className="empty-log">Preview a workout manually or ask an agent to use Cadence’s site tools. Both appear here.</p>}</section>
       {loading && <span className="loading-note" role="status"><Icon name="sync"/> Updating your coaching view…</span>}
     </section>
 
     {modal && <div className="modal-backdrop" role="presentation" onMouseDown={()=>setModal(null)}><section className="modal" role="dialog" aria-modal="true" onMouseDown={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setModal(null)} aria-label="Close"><Icon name="close"/></button>{modal==='profile'&&<ProfileForm profile={profile} setProfile={setProfile} onSubmit={saveProfile}/>} {modal==='activity'&&<ActivityForm onSubmit={addActivity}/>} {modal==='activity-analysis'&&selectedActivity&&<ActivityAnalysisView activity={selectedActivity} data={data}/>} {modal==='analysis'&&<AnalysisView data={data} analysis={analysis} onFeedback={submitFeedback}/>} {modal==='workout'&&<WorkoutView ftp={data.profile.ftp} recommendation={analysis.recommendation} onDone={()=>setModal(null)}/>}</section></div>}
     {toast&&<div className="toast" role="status"><Icon name="check"/> {toast}</div>}
   </main>;
+}
+
+const DecisionWorkspace = forwardRef<HTMLElement,{
+  decision:WorkoutDecision|null;visiblePreviewId?:string;error:string;busy:boolean;
+  onPreview:(constraints:{availableMinutes:number;legFeel:LegFeel;preserveProtectedSession:boolean})=>void;
+  onAuthorize:(previewId:string)=>void;onApply:(previewId:string)=>void;onDiscard:(previewId:string)=>void;
+}>(function DecisionWorkspace({decision,visiblePreviewId,error,busy,onPreview,onAuthorize,onApply,onDiscard},ref){
+  const [availableMinutes,setAvailableMinutes]=useState(45);
+  const [legFeel,setLegFeel]=useState<LegFeel>('heavy');
+  const [preserveProtectedSession,setPreserveProtectedSession]=useState(true);
+  const visible=decision&&decision.previewId===visiblePreviewId;
+  const active=visible&&['awaiting_review','authorized'].includes(decision.status);
+  const submit=(event:FormEvent)=>{event.preventDefault();onPreview({availableMinutes,legFeel,preserveProtectedSession})};
+  const label=(value:string)=>value.replaceAll('_',' ');
+  return <section className={`decision-workspace ${decision?'has-decision':''}`} id="decision" ref={ref} tabIndex={-1} aria-labelledby="decision-heading">
+    <div className="decision-header"><div><span className="section-label">WORKOUT DECISION · SHARED ARTIFACT</span><h2 id="decision-heading">Review the work. Protect the week.</h2><p>Cadence stages one bounded change. The current workout stays in place until you authorize and apply the exact preview.</p></div>{decision&&<span className={`decision-status ${decision.status}`}>{label(decision.status)}</span>}</div>
+    <form className="constraint-bar" onSubmit={submit} aria-label="Workout adjustment constraints">
+      <label><span>AVAILABLE TIME</span><div className="input-suffix"><input aria-label="Available minutes" type="number" min="20" max="240" step="1" value={availableMinutes} onChange={event=>setAvailableMinutes(Number(event.target.value))}/><i>MIN</i></div></label>
+      <label><span>LEG FEEL</span><select value={legFeel} onChange={event=>setLegFeel(event.target.value as LegFeel)}><option value="good">Good</option><option value="normal">Normal</option><option value="heavy">Heavy</option><option value="very_heavy">Very heavy</option></select></label>
+      <label className="protect-toggle"><input type="checkbox" checked={preserveProtectedSession} onChange={event=>setPreserveProtectedSession(event.target.checked)}/><span><b>Protect Saturday</b><small>Preserve the long ride</small></span></label>
+      <button className="preview-button" type="submit" disabled={busy}>{decision?'Preview revised plan':'Preview adjustment'} <Icon name="arrow"/></button>
+    </form>
+    {error&&<p className="decision-error" role="alert">{error} <span>Nothing was changed; revise the inputs or create a fresh preview.</span></p>}
+    {!decision&&<div className="decision-empty"><span className="decision-line"/><p>Start with the demonstration constraints above, or let an agent inspect the structured training context first.</p><span className="decision-line"/></div>}
+    {decision&&<>
+      <div className="comparison" aria-label="Original and proposed workout comparison">
+        <WorkoutCard title="ORIGINAL · CURRENT" workout={decision.original}/>
+        <div className="comparison-arrow"><Icon name="arrow" size={19}/></div>
+        <WorkoutCard title="PROPOSED · NOT APPLIED" workout={decision.proposed} proposed/>
+      </div>
+      <div className="decision-detail-grid"><div><span className="detail-title">WHAT CHANGES</span><ul>{decision.changes.map(change=><li key={change}>{change}</li>)}</ul></div><div><span className="detail-title">WHY CADENCE CHOSE IT</span><ul>{decision.rationale.map(reason=><li key={reason}>{reason}</li>)}</ul></div><div><span className="detail-title">EVIDENCE USED</span><ul>{decision.evidence.map(item=><li key={item}>{item}</li>)}</ul></div></div>
+      <div className={`protected-impact ${decision.protectedSessionImpact}`}><Icon name="check"/><div><span>{decision.protectedSessionImpact==='preserved'?'SATURDAY REMAINS PROTECTED':'PROTECTION NOT REQUESTED'}</span><p>{decision.protectedSessionImpact==='preserved'?'Lower duration and training cost preserve recovery space before the North Ridge endurance ride.':'This preview does not promise to preserve the upcoming priority session.'}</p></div></div>
+      <div className="decision-actions"><div><small>Preview <code>{decision.previewId}</code> · expires {new Date(decision.expiresAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div>{active&&<><button className="reject-button" type="button" onClick={()=>onDiscard(decision.previewId)} disabled={busy}>Keep original</button>{decision.status==='awaiting_review'?<button className="authorize-button" type="button" onClick={()=>onAuthorize(decision.previewId)} disabled={busy}>Authorize exact proposal</button>:<button className="apply-button" type="button" onClick={()=>onApply(decision.previewId)} disabled={busy}>Apply authorized proposal <Icon name="arrow"/></button>}</>}</div>
+      {decision.status==='authorized'&&<p className="authorization-note"><Icon name="check"/> Human authorization recorded. The exact preview may now be applied by the UI or a site tool.</p>}
+      {decision.status==='applied'&&<p className="authorization-note applied"><Icon name="check"/> Applied and persisted in this browser. Reload to verify the workout remains current.</p>}
+      {decision.status==='rejected'&&<p className="authorization-note rejected">Proposal rejected. Today’s original workout remains unchanged.</p>}
+    </>}
+  </section>;
+});
+
+function WorkoutCard({title,workout,proposed=false}:{title:string;workout:WorkoutDecision['original'];proposed?:boolean}){
+  return <article className={`workout-card ${proposed?'proposed':''}`}><span>{title}</span><div className="workout-duration"><strong>{workout.duration_minutes}</strong><small>MIN</small></div><h3>{workout.name}</h3><p>{workout.intervals??'3 × 12 min · 5 min easy between'}</p><dl><div><dt>INTENSITY</dt><dd>{workout.intensity_band.replaceAll('_',' ')}</dd></div><div><dt>TRAINING COST</dt><dd>{workout.training_cost.replaceAll('_',' ')}</dd></div>{workout.target_power_watts&&<div><dt>POWER</dt><dd>{workout.target_power_watts.minimum}–{workout.target_power_watts.maximum} W</dd></div>}</dl></article>;
 }
 
 function ProfileForm({profile,setProfile,onSubmit}:{profile:Profile;setProfile:(p:Profile)=>void;onSubmit:(e:FormEvent)=>void}){return <form onSubmit={onSubmit}><span className="section-label">RIDER PROFILE</span><h2>Make the coaching yours.</h2><p className="modal-intro">Your profile shapes workout intensity, load targets, and the way your coach interprets each ride.</p><div className="form-grid"><label>Name<input value={profile.name} onChange={e=>setProfile({...profile,name:e.target.value})}/></label><label>Age<input type="number" value={profile.age} onChange={e=>setProfile({...profile,age:+e.target.value})}/></label><label>Current FTP (watts)<input type="number" value={profile.ftp} onChange={e=>setProfile({...profile,ftp:+e.target.value})}/></label><label>Weekly time (hours)<input type="number" value={profile.weekly_hours} onChange={e=>setProfile({...profile,weekly_hours:+e.target.value})}/></label><label className="wide">Primary goal<textarea value={profile.goal} onChange={e=>setProfile({...profile,goal:e.target.value})}/></label></div><button className="primary-action" type="submit">Save profile</button></form>}

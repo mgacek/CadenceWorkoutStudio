@@ -1,0 +1,119 @@
+# Product brief
+
+## Product
+
+**Cadence WebMCP — Collaborative Workout Decisions**
+
+Cadence turns a static workout recommendation into a transparent, negotiated training decision. A browser agent works from structured training evidence, Cadence enforces bounded coaching rules, and the athlete controls the final prescription from the same visible interface.
+
+## Demo audience
+
+A self-coached cyclist who has a planned workout but must reconcile it with available time, perceived fatigue, recent load, and an important upcoming ride.
+
+The public challenge edition uses a fictional rider and synthetic records. It is a training-planning demonstration, not medical advice and not a physiological diagnostic product.
+
+## Primary scenario
+
+The synthetic rider starts with:
+
+- a 75-minute `3 × 12 minutes at sweet spot` workout;
+- moderate readiness and a recent aerobic ride;
+- a weekly load visible on the dashboard;
+- a protected Saturday long ride;
+- an FTP and event goal;
+- one evidence-backed coaching memory.
+
+The user asks:
+
+> I only have 45 minutes today and my legs feel heavy. Adjust today's workout without compromising Saturday's long ride.
+
+Cadence and the agent complete this workflow:
+
+1. Inspect the bounded training context.
+2. Stage a deterministic proposal rather than saving a change.
+3. Open a visible original-versus-proposed comparison.
+4. Explain the duration, intensity, training-cost, and future-session tradeoffs.
+5. Let the athlete approve, revise, keep the original, or reject the proposal.
+6. Apply only the exact current preview.
+7. Persist and visibly verify the final state after reload.
+
+## Shared artifact
+
+The shared artifact is a **Workout Decision** with these states:
+
+```text
+recommended → previewed → applied
+                      ↘ rejected
+                      ↘ expired
+```
+
+It contains:
+
+- original prescription;
+- proposed prescription;
+- rider-supplied constraints;
+- evidence Cadence used;
+- rule-driven rationale;
+- protected-session impact;
+- preview identifier and expiry;
+- decision status and timestamp.
+
+## Product principles
+
+### Visible
+
+Agent activity changes the same interface the athlete is reviewing. Preview, rationale, approval state, and final result are never tool-only state.
+
+### Bounded
+
+The agent supplies intent and constraints. Cadence selects from allowed templates and owns duration floors, FTP-relative ranges, intensity ceilings, recovery spacing, and protected-session rules.
+
+### Reviewable
+
+Preview and apply are separate operations. The athlete can compare, revise, reject, or keep the original before persistence.
+
+### Verifiable
+
+Every tool returns identifiers and resulting state. The UI shows recent site-tool activity and the agent can inspect the final decision after it changes.
+
+### Complete without an agent
+
+The ordinary UI exposes the same constraint form, preview, approval, rejection, persistence, and reset behavior.
+
+## In scope
+
+- One fictional rider and deterministic synthetic activity history.
+- Today dashboard, weekly context, recent activities, coaching note, and coaching memory.
+- One protected upcoming ride.
+- A Workout Decision surface.
+- Manual and WebMCP-driven preview and apply flows.
+- Resettable isolated demo persistence.
+- Visible site-tool activity.
+- Public live deployment and complete public repository.
+
+## Out of scope
+
+- Real Wahoo or Strava access.
+- HealthKit, Apple Watch, pairing codes, or health-data ingestion.
+- OAuth, user accounts, billing, notifications, or email.
+- Free-form model generation inside Cadence.
+- Medical readiness claims or injury recommendations.
+- Long-range periodization.
+- Arbitrary workout creation outside approved templates.
+- Multiple athletes or coach-admin workflows.
+
+## Positioning
+
+Avoid “AI cycling coach with WebMCP.” Use:
+
+> Cadence is a shared training-decision workspace where an agent can inspect structured training evidence, stage a bounded adjustment, and apply it only after the rider reviews the exact tradeoffs.
+
+## Success measures
+
+- A first-time judge understands the shared artifact within 15 seconds.
+- The primary prompt completes through site tools without DOM guessing.
+- The preview visibly explains what changed and what is protected.
+- The apply operation rejects missing, stale, mismatched, or previously used previews.
+- A page reload retains the applied decision in that demo session.
+- Reset restores the canonical demonstration in one action.
+- The live app remains fully usable when WebMCP is unavailable.

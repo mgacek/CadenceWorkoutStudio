@@ -12,6 +12,13 @@
 
 The complete Git scan found no credential values. Historical commits do contain the original private prototype’s author identity, fictional/non-secret placeholder key names, old integration source, old personal fixture, and private Sites project hostname/identifier. Those objects are unreachable from the challenge runtime but must be intentionally accepted or sanitized before a public GitHub push.
 
-## External deliverables
+## Deployment
 
-The deployed Sites revision and URL are recorded here after publishing. The GitHub CLI is configured with an expired credential, so creating/pushing a public GitHub repository requires reauthentication. A public under-three-minute YouTube video remains a human submission deliverable.
+- Public Site: `https://cadence-webmcp-challenge.mattgacek598.chatgpt.site`
+- Initial validated source revision: `87b57be8784c9ed7dfdfa8196f9eb2d2cbe0ac11`
+- Initial Sites version: 1
+- Deployment completed: 2026-08-26
+
+## Remaining external deliverables
+
+The GitHub CLI is configured with an expired credential, so creating/pushing a public GitHub repository requires reauthentication. The full history also needs an explicit sanitization/acceptance decision before that push. A public under-three-minute YouTube video remains a human submission deliverable.

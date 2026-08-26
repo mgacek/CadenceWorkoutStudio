@@ -4,6 +4,8 @@ Cadence is a shared training-decision workspace where an agent can inspect struc
 
 This public challenge edition contains only synthetic data. It is a training-planning demonstration—not medical advice, injury guidance, or a physiological diagnostic product. It needs no account, credential, private database, Wahoo connection, or HealthKit access.
 
+Live application: [cadence-webmcp-challenge.mattgacek598.chatgpt.site](https://cadence-webmcp-challenge.mattgacek598.chatgpt.site)
+
 ## Demonstration
 
 Use the prompt:

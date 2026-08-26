@@ -1,4 +1,5 @@
 import type { ReturnTypeOfCadenceServices } from './webmcp-types';
+import { WorkoutDecisionError } from './workout-decision.ts';
 
 type JsonSchema = Record<string, unknown>;
 
@@ -68,7 +69,11 @@ export async function registerCadenceTools(modelContext: ModelContext, services:
         return await handlers[definition.name](input);
       } catch (error) {
         services.recordToolFailure(definition.name, error);
-        throw error;
+        return { error: {
+          code: error instanceof WorkoutDecisionError ? error.code : 'tool_error',
+          message: error instanceof Error ? error.message : 'The site tool could not complete the request.',
+          recoverable: true,
+        } };
       }
     };
     const cleanup = await modelContext.registerTool({ ...definition, execute });

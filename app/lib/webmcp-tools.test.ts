@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cadenceToolDefinitions, registerCadenceTools } from './webmcp-tools.ts';
+import { WorkoutDecisionError } from './workout-decision.ts';
 
 test('WebMCP surface has only the five documented narrow tools', () => {
   assert.deepEqual(cadenceToolDefinitions.map((tool) => tool.name), [
@@ -32,4 +33,17 @@ test('registration wires every tool and returns lifecycle cleanup', async () => 
   assert.deepEqual(await registered[0].execute({} as never), { contextVersion: 'v1' });
   cleanup();
   assert.equal(cleanupCount, 5);
+});
+
+test('lifecycle failures return a typed recoverable tool result', async () => {
+  let apply: ((input: never) => unknown) | undefined;
+  const services = {
+    inspectTrainingContext: () => ({}), inspectActivity: () => ({}), previewWorkoutAdjustment: () => ({}),
+    applyWorkoutAdjustment: () => { throw new WorkoutDecisionError('review_required', 'Review first.'); },
+    discardWorkoutAdjustment: () => ({}), authorizeWorkoutAdjustment: () => ({}), recordToolFailure: () => '',
+  } as never;
+  await registerCadenceTools({ registerTool(definition) { if (definition.name === 'apply_workout_adjustment') apply = definition.execute; } }, services);
+  assert.deepEqual(await apply?.({ previewId: 'preview-1' } as never), {
+    error: { code: 'review_required', message: 'Review first.', recoverable: true },
+  });
 });

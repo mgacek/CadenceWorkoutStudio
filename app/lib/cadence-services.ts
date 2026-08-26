@@ -51,7 +51,7 @@ export function inspectTrainingContext(data: DashboardData) {
 
 export function createCadenceServices(
   repository: CadenceRepository,
-  ui: { visiblePreviewId?: () => string | undefined; showDecision?: (previewId: string) => void; showActivity?: (activityId: string) => void; changed?: (data: DashboardData) => void } = {},
+  ui: { visiblePreviewId?: () => string | undefined; showDecision?: (previewId: string) => void; showActivity?: (activityId: string) => void; changed?: (data: DashboardData) => void; failed?: (message: string) => void } = {},
   options: { now?: () => Date; id?: () => string } = {},
 ) {
   const now = () => options.now?.() ?? new Date();
@@ -78,6 +78,7 @@ export function createCadenceServices(
       const message = error instanceof Error ? error.message : 'The request failed validation.';
       data.activity_log.unshift(activity('site_tool', 'inspected', `${toolName}: ${message}`, now(), 'error'));
       persist(data);
+      ui.failed?.(message);
       return message;
     },
     inspectActivity(activityId: string, actor: ActivityActor = 'human') {
@@ -139,12 +140,12 @@ export function createCadenceServices(
         status: decision.status,
       };
     },
-    discardWorkoutAdjustment(previewId: string, actor: ActivityActor = 'human') {
+    discardWorkoutAdjustment(previewId: string, actor: ActivityActor = 'human', disposition: 'keep_original' | 'reject' = 'reject') {
       const data = repository.getDashboard();
       const decision = assertCurrentPreview(data, previewId, { now: now(), visiblePreviewId: ui.visiblePreviewId?.() });
       decision.status = 'rejected';
       decision.rejectedAt = now().toISOString();
-      log(data, actor, 'rejected', 'Kept the original workout', now());
+      log(data, actor, 'rejected', disposition === 'keep_original' ? 'Kept the original workout' : 'Rejected the staged proposal', now());
       persist(data);
       return { decision, currentWorkout: publicWorkout(data.today_workout) };
     },

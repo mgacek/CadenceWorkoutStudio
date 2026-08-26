@@ -74,6 +74,7 @@ export default function Dashboard() {
       showDecision:(previewId)=>{setVisiblePreviewId(previewId);window.setTimeout(()=>decisionRef.current?.focus(),0)},
       showActivity:(activityId)=>{const current=createBrowserCadenceRepository().getDashboard();const found=current.activities.find(item=>item.id===activityId);if(found){setSelectedActivity(found);setModal('activity-analysis')}},
       changed:(next)=>setData(next),
+      failed:(message)=>setDecisionError(message),
     });
     registerCadenceTools(document.modelContext,services).then((cleanup)=>{if(disposed)cleanup();else unregister=cleanup}).catch((error)=>setDecisionError(error instanceof Error?error.message:'Site tools could not be registered.'));
     return()=>{disposed=true;unregister?.()};
@@ -115,7 +116,7 @@ export default function Dashboard() {
   function previewDecision(constraints:{availableMinutes:number;legFeel:LegFeel;preserveProtectedSession:boolean}){runDecision(()=>services().previewWorkoutAdjustment(constraints),'Proposal staged for review');}
   function authorizeDecision(previewId:string){runDecision(()=>services().authorizeWorkoutAdjustment(previewId),'Exact proposal authorized');}
   function applyDecision(previewId:string){runDecision(()=>services().applyWorkoutAdjustment(previewId),'Workout adjustment applied');}
-  function discardDecision(previewId:string){runDecision(()=>services().discardWorkoutAdjustment(previewId),'Original workout kept');}
+  function discardDecision(previewId:string,disposition:'keep_original'|'reject'){runDecision(()=>services().discardWorkoutAdjustment(previewId,'human',disposition),disposition==='keep_original'?'Original workout kept':'Proposal rejected');}
 
   return <main className="app-shell">
     <aside className="sidebar">
@@ -148,7 +149,7 @@ export default function Dashboard() {
 const DecisionWorkspace = forwardRef<HTMLElement,{
   decision:WorkoutDecision|null;visiblePreviewId?:string;error:string;busy:boolean;
   onPreview:(constraints:{availableMinutes:number;legFeel:LegFeel;preserveProtectedSession:boolean})=>void;
-  onAuthorize:(previewId:string)=>void;onApply:(previewId:string)=>void;onDiscard:(previewId:string)=>void;
+  onAuthorize:(previewId:string)=>void;onApply:(previewId:string)=>void;onDiscard:(previewId:string,disposition:'keep_original'|'reject')=>void;
 }>(function DecisionWorkspace({decision,visiblePreviewId,error,busy,onPreview,onAuthorize,onApply,onDiscard},ref){
   const [availableMinutes,setAvailableMinutes]=useState(45);
   const [legFeel,setLegFeel]=useState<LegFeel>('heavy');
@@ -175,7 +176,7 @@ const DecisionWorkspace = forwardRef<HTMLElement,{
       </div>
       <div className="decision-detail-grid"><div><span className="detail-title">WHAT CHANGES</span><ul>{decision.changes.map(change=><li key={change}>{change}</li>)}</ul></div><div><span className="detail-title">WHY CADENCE CHOSE IT</span><ul>{decision.rationale.map(reason=><li key={reason}>{reason}</li>)}</ul></div><div><span className="detail-title">EVIDENCE USED</span><ul>{decision.evidence.map(item=><li key={item}>{item}</li>)}</ul></div></div>
       <div className={`protected-impact ${decision.protectedSessionImpact}`}><Icon name="check"/><div><span>{decision.protectedSessionImpact==='preserved'?'SATURDAY REMAINS PROTECTED':'PROTECTION NOT REQUESTED'}</span><p>{decision.protectedSessionImpact==='preserved'?'Lower duration and training cost preserve recovery space before the North Ridge endurance ride.':'This preview does not promise to preserve the upcoming priority session.'}</p></div></div>
-      <div className="decision-actions"><div><small>Preview <code>{decision.previewId}</code> · expires {new Date(decision.expiresAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div>{active&&<><button className="reject-button" type="button" onClick={()=>onDiscard(decision.previewId)} disabled={busy}>Keep original</button>{decision.status==='awaiting_review'?<button className="authorize-button" type="button" onClick={()=>onAuthorize(decision.previewId)} disabled={busy}>Authorize exact proposal</button>:<button className="apply-button" type="button" onClick={()=>onApply(decision.previewId)} disabled={busy}>Apply authorized proposal <Icon name="arrow"/></button>}</>}</div>
+      <div className="decision-actions"><div><small>Preview <code>{decision.previewId}</code> · expires {new Date(decision.expiresAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div>{active&&<><button className="reject-link" type="button" onClick={()=>onDiscard(decision.previewId,'reject')} disabled={busy}>Reject proposal</button><button className="reject-button" type="button" onClick={()=>onDiscard(decision.previewId,'keep_original')} disabled={busy}>Keep original</button>{decision.status==='awaiting_review'?<button className="authorize-button" type="button" onClick={()=>onAuthorize(decision.previewId)} disabled={busy}>Authorize exact proposal</button>:<button className="apply-button" type="button" onClick={()=>onApply(decision.previewId)} disabled={busy}>Apply authorized proposal <Icon name="arrow"/></button>}</>}</div>
       {decision.status==='authorized'&&<p className="authorization-note"><Icon name="check"/> Human authorization recorded. The exact preview may now be applied by the UI or a site tool.</p>}
       {decision.status==='applied'&&<p className="authorization-note applied"><Icon name="check"/> Applied and persisted in this browser. Reload to verify the workout remains current.</p>}
       {decision.status==='rejected'&&<p className="authorization-note rejected">Proposal rejected. Today’s original workout remains unchanged.</p>}

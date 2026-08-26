@@ -152,6 +152,38 @@ Discard the current preview while retaining the original workout.
 
 Keep `Reset synthetic demo` as an obvious human UI action rather than an agent tool. Resetting destroys the current session's demo changes and should remain deliberate and visible.
 
+## Workout Studio tools
+
+Workout Studio registers four additional tools from `/studio`. They create and validate a revisioned draft but deliberately do not expose approval, saving, or export to an agent. Those actions remain explicit human controls.
+
+### `inspect_workout_studio`
+
+Read FTP, readiness, the protected session, approved templates, editing boundaries, local-library count, and the exact current visible draft. **Side effects:** focuses the Studio and adds a visible site-tool activity entry; it does not modify the workout draft.
+
+Input is an empty object. Set `annotations.readOnlyHint` to `true`.
+
+### `create_workout_draft`
+
+Create and visibly render a deterministic draft from `over_under`, `sweet_spot`, or `endurance`.
+
+Input includes the template identifier, optional name and intent, optional target FTP percentage from 60 through 105, and required constraints: available minutes, maximum training load, minimum cooldown minutes, and protected-session intent. Output includes the stable draft identifier, revision, source, exact blocks, live metrics, validation messages, constraints, and `visibleView: "workout_studio"`.
+
+This operation does not approve, save, or export the draft.
+
+### `replace_workout_blocks`
+
+Replace the exact current block list using `draftId`, current `revision`, and one through twenty structured blocks. Each block has a stable identifier, type, label, duration, repetitions, and FTP percentage. Optional ramp-end FTP percentage is supported.
+
+Cadence rejects stale revisions and values outside 1–60 minutes, 1–12 repetitions, or 40–125% FTP. A successful replacement increments the revision, visibly updates the score and metrics, records agent provenance, and clears prior validation and approval.
+
+### `validate_workout_draft`
+
+Validate `draftId` and the exact current `revision` against FTP, readiness, available time, load ceiling, cooldown requirement, and protected-ride boundary. Successful validation records the validated revision and visibly enables human approval. Stale revisions and drafts with errors return typed recoverable failures.
+
+### Human-only Studio actions
+
+`Approve exact revision`, `Save to library`, and the `.zwo` and JSON download controls are intentionally not site tools. Any later edit clears approval. Saving and exporting assert that the approved revision still equals the current revision.
+
 ## Registration shape
 
 Use a small client module that composes existing services:

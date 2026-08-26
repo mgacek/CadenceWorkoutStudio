@@ -43,6 +43,17 @@ Complete phases in order. Each phase ends at a checkable gate; record the corres
 
 **Gate:** A person completes preview → revise or reject → preview → approve → reload → verify without WebMCP; automated interaction tests cover the primary path and failure recovery.
 
+## Phase 3B — Workout Studio
+
+1. Add a dedicated full-width Studio route before the decision surface.
+2. Render approved templates as an editable interval score with live duration, intensity factor, training load, and time-in-zone totals.
+3. Treat edits as revisioned state and show original-versus-current history.
+4. Validate FTP, readiness, time, load, cooldown, and protected-session boundaries.
+5. Require exact-revision human approval before browser-local save or `.zwo`/JSON export.
+6. Add focused domain, persistence, tool-contract, responsive, and interaction verification.
+
+**Gate:** A person or site tool creates a bounded draft, the athlete edits a block, the exact current revision validates, human approval unlocks save/export, reload retains the local library, and narrow/mobile layouts remain usable.
+
 ## Phase 4 — WebMCP transport
 
 1. Implement the contracts in `WEBMCP_TOOL_CONTRACTS.md`.

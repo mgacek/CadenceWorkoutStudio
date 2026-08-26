@@ -39,6 +39,7 @@ export const canonicalSyntheticData: DashboardData = {
     protection_reason: 'Priority aerobic session for the fictional event build',
   }],
   workout_decision: null,
+  workout_studio: { draft: null, library: [] },
   activity_log: [],
   activities: [
     { id: 'synthetic-aerobic-ride', sport: 'cycling', title: 'Aerobic endurance', activity_date: '2026-08-25', duration_minutes: 92, training_load: 68, source: 'synthetic', distance_km: 49, avg_power: 181, normalized_power: 194, avg_heart_rate: 136, avg_cadence: 88, elevation_m: 410, calories: 860, notes: 'Smooth, fictional aerobic pacing.' },
@@ -81,6 +82,15 @@ function isDashboardData(value: unknown): value is DashboardData {
     && data.protected_sessions.length > 0;
 }
 
+function normalizeDashboardData(data: DashboardData): DashboardData {
+  return {
+    ...data,
+    workout_studio: data.workout_studio && Array.isArray(data.workout_studio.library)
+      ? data.workout_studio
+      : { draft: null, library: [] },
+  };
+}
+
 export function createSyntheticCadenceRepository(storage?: StorageLike): CadenceRepository {
   const read = (): DashboardData => {
     if (!storage) return cloneCanonical();
@@ -88,7 +98,7 @@ export function createSyntheticCadenceRepository(storage?: StorageLike): Cadence
       const serialized = storage.getItem(SYNTHETIC_STORAGE_KEY);
       if (!serialized) return cloneCanonical();
       const parsed = JSON.parse(serialized) as DashboardData;
-      return isDashboardData(parsed) ? parsed : cloneCanonical();
+      return isDashboardData(parsed) ? normalizeDashboardData(parsed) : cloneCanonical();
     } catch {
       return cloneCanonical();
     }

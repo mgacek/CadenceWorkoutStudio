@@ -1,0 +1,245 @@
+export const WORKOUT_TEMPLATE_IDS = ['over_under', 'sweet_spot', 'endurance'] as const;
+export type WorkoutTemplateId = typeof WORKOUT_TEMPLATE_IDS[number];
+export type WorkoutBlockType = 'warmup' | 'work' | 'recovery' | 'cooldown';
+export type StudioDraftStatus = 'draft' | 'validated' | 'approved';
+
+export type WorkoutBlock = {
+  id: string;
+  type: WorkoutBlockType;
+  label: string;
+  durationMinutes: number;
+  repetitions: number;
+  targetFtpPercent: number;
+  endFtpPercent?: number;
+};
+
+export type StudioConstraints = {
+  availableMinutes: number;
+  maxTrainingLoad: number;
+  cooldownMinutes: number;
+  preserveProtectedSession: boolean;
+};
+
+export type WorkoutMetrics = {
+  durationMinutes: number;
+  intensityFactor: number;
+  trainingLoad: number;
+  timeInZoneMinutes: Record<'recovery' | 'endurance' | 'tempo' | 'threshold' | 'vo2', number>;
+};
+
+export type ValidationMessage = {
+  code: string;
+  severity: 'error' | 'warning' | 'ok';
+  message: string;
+};
+
+export type WorkoutDraftSnapshot = {
+  revision: number;
+  recordedAt: string;
+  source: 'created' | 'manual_edit' | 'agent_edit';
+  blocks: WorkoutBlock[];
+};
+
+export type WorkoutStudioDraft = {
+  draftId: string;
+  name: string;
+  intent: string;
+  templateId: WorkoutTemplateId;
+  source: 'human' | 'site_tool';
+  status: StudioDraftStatus;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  validatedRevision?: number;
+  approvedRevision?: number;
+  approvedAt?: string;
+  constraints: StudioConstraints;
+  originalBlocks: WorkoutBlock[];
+  blocks: WorkoutBlock[];
+  history: WorkoutDraftSnapshot[];
+  validation: ValidationMessage[];
+  metrics: WorkoutMetrics;
+};
+
+export type WorkoutLibraryItem = {
+  libraryId: string;
+  savedAt: string;
+  draftId: string;
+  revision: number;
+  name: string;
+  blocks: WorkoutBlock[];
+  metrics: WorkoutMetrics;
+};
+
+export type WorkoutStudioState = {
+  draft: WorkoutStudioDraft | null;
+  library: WorkoutLibraryItem[];
+};
+
+export type StudioContext = {
+  ftpWatts: number;
+  readinessScore: number;
+  readinessBand: string;
+  protectedRideName: string;
+};
+
+export class WorkoutStudioError extends Error {
+  readonly code: 'invalid_draft' | 'draft_not_found' | 'revision_mismatch' | 'validation_required' | 'approval_required';
+
+  constructor(code: 'invalid_draft' | 'draft_not_found' | 'revision_mismatch' | 'validation_required' | 'approval_required') {
+    super({
+      invalid_draft: 'The workout contains values outside Cadence’s editing boundaries.',
+      draft_not_found: 'No current workout draft exists.',
+      revision_mismatch: 'The workout changed. Validate the exact current revision before continuing.',
+      validation_required: 'Resolve validation errors and validate the exact current revision first.',
+      approval_required: 'Approve the exact current revision before saving or exporting it.',
+    }[code]);
+    this.name = 'WorkoutStudioError';
+    this.code = code;
+  }
+}
+
+const block = (id: string, type: WorkoutBlockType, label: string, durationMinutes: number, repetitions: number, targetFtpPercent: number, endFtpPercent?: number): WorkoutBlock => ({
+  id, type, label, durationMinutes, repetitions, targetFtpPercent, ...(endFtpPercent === undefined ? {} : { endFtpPercent }),
+});
+
+export function createTemplateBlocks(templateId: WorkoutTemplateId, targetFtpPercent = 95, cooldownMinutes = 10): WorkoutBlock[] {
+  if (!WORKOUT_TEMPLATE_IDS.includes(templateId)) throw new WorkoutStudioError('invalid_draft');
+  if (templateId === 'over_under') return [
+    block('warmup', 'warmup', 'Progressive warmup', 11, 1, 50, 75),
+    block('over', 'work', 'Over', 2, 4, Math.min(105, targetFtpPercent + 5)),
+    block('under', 'work', 'Under', 4, 4, Math.max(80, targetFtpPercent - 5)),
+    block('recovery', 'recovery', 'Set recovery', 5, 3, 55),
+    block('cooldown', 'cooldown', 'Cooldown', cooldownMinutes, 1, 50, 40),
+  ];
+  if (templateId === 'sweet_spot') return [
+    block('warmup', 'warmup', 'Progressive warmup', 10, 1, 50, 75),
+    block('sweet-spot', 'work', 'Sweet spot', 12, 3, Math.min(92, targetFtpPercent)),
+    block('recovery', 'recovery', 'Easy between sets', 4, 2, 55),
+    block('cooldown', 'cooldown', 'Cooldown', cooldownMinutes, 1, 50, 40),
+  ];
+  return [
+    block('warmup', 'warmup', 'Progressive warmup', 10, 1, 50, 70),
+    block('endurance', 'work', 'Endurance', 40, 1, Math.min(75, targetFtpPercent)),
+    block('cooldown', 'cooldown', 'Cooldown', cooldownMinutes, 1, 50, 40),
+  ];
+}
+
+const averageIntensity = (item: WorkoutBlock) => ((item.targetFtpPercent + (item.endFtpPercent ?? item.targetFtpPercent)) / 2) / 100;
+const zoneFor = (ftpPercent: number): keyof WorkoutMetrics['timeInZoneMinutes'] => ftpPercent < 60 ? 'recovery' : ftpPercent < 80 ? 'endurance' : ftpPercent < 90 ? 'tempo' : ftpPercent <= 105 ? 'threshold' : 'vo2';
+
+export function calculateWorkoutMetrics(blocks: WorkoutBlock[]): WorkoutMetrics {
+  const timeInZoneMinutes: WorkoutMetrics['timeInZoneMinutes'] = { recovery: 0, endurance: 0, tempo: 0, threshold: 0, vo2: 0 };
+  let durationMinutes = 0;
+  let weightedIntensity = 0;
+  for (const item of blocks) {
+    const minutes = item.durationMinutes * item.repetitions;
+    const intensity = averageIntensity(item);
+    durationMinutes += minutes;
+    weightedIntensity += minutes * intensity * intensity;
+    timeInZoneMinutes[zoneFor(intensity * 100)] += minutes;
+  }
+  const intensityFactor = durationMinutes ? Math.sqrt(weightedIntensity / durationMinutes) : 0;
+  return {
+    durationMinutes: Math.round(durationMinutes * 10) / 10,
+    intensityFactor: Math.round(intensityFactor * 100) / 100,
+    trainingLoad: Math.round((durationMinutes / 60) * intensityFactor * intensityFactor * 100),
+    timeInZoneMinutes,
+  };
+}
+
+export function validateWorkoutDraft(draft: WorkoutStudioDraft, context: StudioContext): ValidationMessage[] {
+  const messages: ValidationMessage[] = [];
+  if (!draft.blocks.length || draft.blocks.some((item) => !Number.isFinite(item.durationMinutes) || item.durationMinutes < 1 || item.durationMinutes > 60 || !Number.isInteger(item.repetitions) || item.repetitions < 1 || item.repetitions > 12 || item.targetFtpPercent < 40 || item.targetFtpPercent > 125 || (item.endFtpPercent !== undefined && (item.endFtpPercent < 40 || item.endFtpPercent > 125)))) {
+    messages.push({ code: 'block_bounds', severity: 'error', message: 'Each block must be 1–60 minutes, 1–12 repetitions, and 40–125% FTP.' });
+  }
+  if (draft.metrics.durationMinutes > draft.constraints.availableMinutes) messages.push({ code: 'available_time', severity: 'error', message: `${draft.metrics.durationMinutes} minutes exceeds the ${draft.constraints.availableMinutes}-minute time limit.` });
+  if (draft.metrics.trainingLoad > draft.constraints.maxTrainingLoad) messages.push({ code: 'training_load', severity: 'error', message: `Training load ${draft.metrics.trainingLoad} exceeds the limit of ${draft.constraints.maxTrainingLoad}.` });
+  const cooldown = draft.blocks.filter((item) => item.type === 'cooldown').reduce((total, item) => total + item.durationMinutes * item.repetitions, 0);
+  if (cooldown < draft.constraints.cooldownMinutes) messages.push({ code: 'cooldown', severity: 'error', message: `Cooldown is ${cooldown} minutes; the draft requires at least ${draft.constraints.cooldownMinutes}.` });
+  if (draft.constraints.preserveProtectedSession && draft.metrics.trainingLoad > 75) messages.push({ code: 'protected_session', severity: 'error', message: `${context.protectedRideName} is protected; keep this workout at 75 load or below.` });
+  if (context.readinessScore < 75 && draft.blocks.some((item) => item.targetFtpPercent > 105)) messages.push({ code: 'readiness_intensity', severity: 'warning', message: `Readiness is ${context.readinessBand}; power above 105% FTP should be used sparingly.` });
+  if (!messages.some((item) => item.severity === 'error')) messages.push({ code: 'within_boundaries', severity: 'ok', message: `Current revision fits time, load, FTP, cooldown, and ${context.protectedRideName} boundaries.` });
+  return messages;
+}
+
+export function createWorkoutDraft(input: {
+  templateId: WorkoutTemplateId;
+  name?: string;
+  intent?: string;
+  targetFtpPercent?: number;
+  constraints: StudioConstraints;
+  source: 'human' | 'site_tool';
+}, context: StudioContext, options: { now?: Date; id?: () => string } = {}): WorkoutStudioDraft {
+  const now = options.now ?? new Date();
+  const id = options.id ?? (() => crypto.randomUUID());
+  const blocks = createTemplateBlocks(input.templateId, input.targetFtpPercent, input.constraints.cooldownMinutes);
+  const metrics = calculateWorkoutMetrics(blocks);
+  const draft: WorkoutStudioDraft = {
+    draftId: `draft-${id()}`,
+    name: input.name?.trim() || ({ over_under: 'North Ridge Over-Unders', sweet_spot: 'Controlled Sweet Spot', endurance: 'Aerobic Foundation' }[input.templateId]),
+    intent: input.intent?.trim() || 'Build a bounded workout from an approved Cadence template.',
+    templateId: input.templateId,
+    source: input.source,
+    status: 'draft',
+    revision: 1,
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+    constraints: structuredClone(input.constraints),
+    originalBlocks: structuredClone(blocks),
+    blocks,
+    history: [{ revision: 1, recordedAt: now.toISOString(), source: 'created', blocks: structuredClone(blocks) }],
+    validation: [],
+    metrics,
+  };
+  draft.validation = validateWorkoutDraft(draft, context);
+  return draft;
+}
+
+export function updateWorkoutDraft(draft: WorkoutStudioDraft, blocks: WorkoutBlock[], context: StudioContext, source: 'manual_edit' | 'agent_edit' = 'manual_edit', now = new Date()): WorkoutStudioDraft {
+  const updated: WorkoutStudioDraft = {
+    ...structuredClone(draft),
+    status: 'draft', revision: draft.revision + 1, updatedAt: now.toISOString(), blocks: structuredClone(blocks),
+    validatedRevision: undefined, approvedRevision: undefined, approvedAt: undefined,
+    metrics: calculateWorkoutMetrics(blocks), validation: [],
+  };
+  updated.history.push({ revision: updated.revision, recordedAt: updated.updatedAt, source, blocks: structuredClone(blocks) });
+  updated.validation = validateWorkoutDraft(updated, context);
+  return updated;
+}
+
+export function markDraftValidated(draft: WorkoutStudioDraft, expectedRevision: number, context: StudioContext): WorkoutStudioDraft {
+  if (draft.revision !== expectedRevision) throw new WorkoutStudioError('revision_mismatch');
+  const validation = validateWorkoutDraft(draft, context);
+  if (validation.some((item) => item.severity === 'error')) throw new WorkoutStudioError('validation_required');
+  return { ...structuredClone(draft), status: 'validated', validatedRevision: draft.revision, approvedRevision: undefined, approvedAt: undefined, validation };
+}
+
+export function approveWorkoutDraft(draft: WorkoutStudioDraft, expectedRevision: number, now = new Date()): WorkoutStudioDraft {
+  if (draft.revision !== expectedRevision || draft.validatedRevision !== expectedRevision) throw new WorkoutStudioError('revision_mismatch');
+  return { ...structuredClone(draft), status: 'approved', approvedRevision: expectedRevision, approvedAt: now.toISOString() };
+}
+
+export function assertApprovedDraft(draft: WorkoutStudioDraft | null): asserts draft is WorkoutStudioDraft {
+  if (!draft) throw new WorkoutStudioError('draft_not_found');
+  if (draft.status !== 'approved' || draft.approvedRevision !== draft.revision) throw new WorkoutStudioError('approval_required');
+}
+
+export function serializeWorkoutJson(draft: WorkoutStudioDraft, ftpWatts: number) {
+  assertApprovedDraft(draft);
+  return JSON.stringify({ format: 'cadence-workout-v1', name: draft.name, ftpWatts, revision: draft.revision, metrics: draft.metrics, blocks: draft.blocks }, null, 2);
+}
+
+const xml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+export function serializeWorkoutZwo(draft: WorkoutStudioDraft) {
+  assertApprovedDraft(draft);
+  const intervals = draft.blocks.flatMap((item) => Array.from({ length: item.repetitions }, () => {
+    const duration = Math.round(item.durationMinutes * 60);
+    const power = (item.targetFtpPercent / 100).toFixed(2);
+    const endPower = ((item.endFtpPercent ?? item.targetFtpPercent) / 100).toFixed(2);
+    if (item.type === 'warmup') return `    <Warmup Duration="${duration}" PowerLow="${power}" PowerHigh="${endPower}" />`;
+    if (item.type === 'cooldown') return `    <Cooldown Duration="${duration}" PowerLow="${power}" PowerHigh="${endPower}" />`;
+    return `    <SteadyState Duration="${duration}" Power="${power}" />`;
+  }));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<workout_file>\n  <author>Cadence WebMCP</author>\n  <name>${xml(draft.name)}</name>\n  <description>${xml(draft.intent)}</description>\n  <sportType>bike</sportType>\n  <workout>\n${intervals.join('\n')}\n  </workout>\n</workout_file>\n`;
+}

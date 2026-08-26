@@ -2,9 +2,11 @@
 
 ## Product
 
-**Cadence WebMCP — Collaborative Workout Decisions**
+**Cadence WebMCP — Collaborative Workout Studio**
 
 Cadence turns a static workout recommendation into a transparent, negotiated training decision. A browser agent works from structured training evidence, Cadence enforces bounded coaching rules, and the athlete controls the final prescription from the same visible interface.
+
+Workout Studio extends that decision into a visual composition workflow: an agent or athlete starts from an approved template, Cadence renders and calculates every block, and the exact reviewed revision must be validated and human-approved before it can be saved or exported.
 
 ## Demo audience
 
@@ -58,6 +60,16 @@ It contains:
 - preview identifier and expiry;
 - decision status and timestamp.
 
+The companion shared artifact is a revisioned **Workout Studio Draft**:
+
+```text
+draft → validated → approved → saved/exported
+   ↑         │           │
+   └── edit ─┴───────────┘
+```
+
+Any manual or site-tool edit increments the revision and clears validation and approval. The artifact contains the original and current interval blocks, live duration/intensity/load/zone metrics, constraints, guardrail results, provenance, and revision history.
+
 ## Product principles
 
 ### Visible
@@ -86,6 +98,10 @@ The ordinary UI exposes the same constraint form, preview, approval, rejection, 
 - Today dashboard, weekly context, recent activities, coaching note, and coaching memory.
 - One protected upcoming ride.
 - A Workout Decision surface.
+- A dedicated full-width Workout Studio with approved over-under, sweet-spot, and endurance starting templates.
+- Direct block editing, live metrics, original-versus-current history, and FTP/readiness/time/load/cooldown/protected-ride guardrails.
+- Browser-local workout library persistence and approval-gated `.zwo` and readable JSON export.
+- Narrow Studio site tools for inspect, draft, structured block replacement, and exact-revision validation.
 - Manual and WebMCP-driven preview and apply flows.
 - Resettable isolated demo persistence.
 - Visible site-tool activity.
@@ -99,7 +115,7 @@ The ordinary UI exposes the same constraint form, preview, approval, rejection, 
 - Free-form model generation inside Cadence.
 - Medical readiness claims or injury recommendations.
 - Long-range periodization.
-- Arbitrary workout creation outside approved templates.
+- Arbitrary block types or power targets outside Cadence-owned editing boundaries.
 - Multiple athletes or coach-admin workflows.
 
 ## Positioning

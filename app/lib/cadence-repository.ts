@@ -75,6 +75,7 @@ export type DashboardData = {
   today_workout: WorkoutSummary;
   protected_sessions: ProtectedSession[];
   workout_decision: import('./workout-decision').WorkoutDecision | null;
+  workout_studio: import('./workout-studio').WorkoutStudioState;
   activity_log: import('./workout-decision').DecisionActivity[];
 };
 

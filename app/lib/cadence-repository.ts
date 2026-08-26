@@ -51,8 +51,10 @@ export type WorkoutSummary = {
   workout_id: string;
   name: string;
   duration_minutes: number;
-  intensity_band: 'sweet_spot';
-  training_cost: 'moderate_high';
+  intensity_band: 'recovery' | 'endurance' | 'tempo' | 'sweet_spot';
+  training_cost: 'low' | 'moderate' | 'moderate_high';
+  intervals?: string;
+  target_power_watts?: { minimum: number; maximum: number };
 };
 
 export type ProtectedSession = {
@@ -72,6 +74,8 @@ export type DashboardData = {
   memories: { id: string; insight: string; confidence: number; evidence_count: number }[];
   today_workout: WorkoutSummary;
   protected_sessions: ProtectedSession[];
+  workout_decision: import('./workout-decision').WorkoutDecision | null;
+  activity_log: import('./workout-decision').DecisionActivity[];
 };
 
 export type NewActivity = Omit<Activity, 'id' | 'source' | 'normalized_power' | 'avg_heart_rate' | 'avg_cadence' | 'elevation_m' | 'calories'>;
@@ -81,5 +85,6 @@ export interface CadenceRepository {
   updateProfile(profile: RiderProfile): DashboardData;
   addActivity(activity: NewActivity): DashboardData;
   saveFeedback(analysisId: string, feedback: 'yes' | 'not-yet'): DashboardData;
+  saveDashboard(data: DashboardData): DashboardData;
   reset(): DashboardData;
 }

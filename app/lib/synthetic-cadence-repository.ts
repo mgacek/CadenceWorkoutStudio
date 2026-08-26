@@ -38,6 +38,8 @@ export const canonicalSyntheticData: DashboardData = {
     duration_minutes: 180,
     protection_reason: 'Priority aerobic session for the fictional event build',
   }],
+  workout_decision: null,
+  activity_log: [],
   activities: [
     { id: 'synthetic-aerobic-ride', sport: 'cycling', title: 'Aerobic endurance', activity_date: '2026-08-25', duration_minutes: 92, training_load: 68, source: 'synthetic', distance_km: 49, avg_power: 181, normalized_power: 194, avg_heart_rate: 136, avg_cadence: 88, elevation_m: 410, calories: 860, notes: 'Smooth, fictional aerobic pacing.' },
     { id: 'synthetic-tempo-ride', sport: 'cycling', title: 'Tempo progression', activity_date: '2026-08-24', duration_minutes: 96, training_load: 92, source: 'synthetic', distance_km: 51, avg_power: 205, normalized_power: 218, avg_heart_rate: 148, avg_cadence: 86, elevation_m: 520, calories: 980, notes: 'Synthetic session completed with even pacing.' },
@@ -58,16 +60,24 @@ export const canonicalSyntheticData: DashboardData = {
 
 const cloneCanonical = () => structuredClone(canonicalSyntheticData);
 
+function touchContext(data: DashboardData) {
+  const revision = Number(data.context_version.match(/-r(\d+)$/)?.[1] ?? 0) + 1;
+  data.context_version = `synthetic-v1-r${revision}`;
+  return data;
+}
+
 function isDashboardData(value: unknown): value is DashboardData {
   if (!value || typeof value !== 'object') return false;
   const data = value as Partial<DashboardData>;
-  return data.context_version === canonicalSyntheticData.context_version
+  return data.context_version?.startsWith(canonicalSyntheticData.context_version) === true
     && typeof data.profile?.name === 'string'
     && typeof data.today_workout?.duration_minutes === 'number'
     && Array.isArray(data.activities)
     && Array.isArray(data.analyses)
     && Array.isArray(data.memories)
     && Array.isArray(data.protected_sessions)
+    && (data.workout_decision === null || typeof data.workout_decision?.previewId === 'string')
+    && Array.isArray(data.activity_log)
     && data.protected_sessions.length > 0;
 }
 
@@ -96,7 +106,7 @@ export function createSyntheticCadenceRepository(storage?: StorageLike): Cadence
   return {
     getDashboard: read,
     updateProfile(profile: RiderProfile) {
-      return write({ ...read(), profile: structuredClone(profile) });
+      return write(touchContext({ ...read(), profile: structuredClone(profile) }));
     },
     addActivity(activity: NewActivity) {
       const data = read();
@@ -110,12 +120,15 @@ export function createSyntheticCadenceRepository(storage?: StorageLike): Cadence
         elevation_m: null,
         calories: null,
       });
-      return write(data);
+      return write(touchContext(data));
     },
     saveFeedback(analysisId, feedback) {
       const data = read();
       data.analyses = data.analyses.map((analysis) => analysis.id === analysisId ? { ...analysis, rider_feedback: feedback } : analysis);
       return write(data);
+    },
+    saveDashboard(data) {
+      return write(structuredClone(data));
     },
     reset() {
       try {

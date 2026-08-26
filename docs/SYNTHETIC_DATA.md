@@ -17,7 +17,7 @@ The dashboard reads and writes only through this boundary. Pure analysis helpers
 
 ## Persistence and isolation
 
-Browser-local storage uses the versioned key `cadence-webmcp-demo-v1`. Profile edits, manually added demo activities, and feedback persist after reload only in the current browser profile. There is no server record, cookie identity, login, D1 database, or external account. Separate visitors therefore cannot overwrite one shared mutable demo rider.
+Browser-local storage uses the versioned key `cadence-webmcp-demo-v1`. Profile edits, manually added demo activities, feedback, previews, human authorization, rejection, applied decisions, and the recent decision-activity log persist after reload only in the current browser profile. There is no server record, cookie identity, login, D1 database, or external account. Separate visitors therefore cannot overwrite one shared mutable demo rider.
 
 If storage is unavailable or contains invalid/incompatible data, the repository falls back to a fresh clone of the canonical fixture.
 
@@ -25,6 +25,6 @@ If storage is unavailable or contains invalid/incompatible data, the repository 
 
 `Reset demo` removes the versioned browser-local record and immediately restores a fresh canonical fixture. The reset restores Maya Chen, the fixed activities and evidence, the 75-minute workout, and the protected Saturday ride. It does not call a server or third party.
 
-## Deferred work
+## Workout Decision lifecycle
 
-Workout Decision previews, lifecycle validation, approval/rejection state, and WebMCP registration begin in later phases. They are intentionally absent from the Phase 1 repository.
+Each preview captures the original workout, bounded constraints, approved proposed template, evidence, rationale, protected-session impact, context version, identifier, and 15-minute expiry. Applying requires the exact visible preview, unchanged context, current rule validation, prior human authorization, and one-time consumption. Reset clears the complete lifecycle and event log.

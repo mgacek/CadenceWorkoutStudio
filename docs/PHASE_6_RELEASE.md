@@ -1,0 +1,17 @@
+# Phase 6 release record — 2026-08-26
+
+## Ready in source
+
+- Complete challenge runtime uses only fictional, source-controlled data and browser-local isolated persistence.
+- No environment variables, credentials, accounts, private database, telemetry, or external integration are required.
+- MIT license, reproducible setup, test/build/start commands, synthetic-data model, reset behavior, site-tool catalog, prompt, and demonstration narrative are documented.
+- Runtime release scan rejects Wahoo, HealthKit, private database, network-request, and original personal-fixture references.
+- Phase-specific implementation commits preserve the challenge work: Phase 0 audit, Phase 1 boundary, Phase 2 domain, Phase 3 UI, and Phase 4 tools.
+
+## History review
+
+The complete Git scan found no credential values. Historical commits do contain the original private prototype’s author identity, fictional/non-secret placeholder key names, old integration source, old personal fixture, and private Sites project hostname/identifier. Those objects are unreachable from the challenge runtime but must be intentionally accepted or sanitized before a public GitHub push.
+
+## External deliverables
+
+The deployed Sites revision and URL are recorded here after publishing. The GitHub CLI is configured with an expired credential, so creating/pushing a public GitHub repository requires reauthentication. A public under-three-minute YouTube video remains a human submission deliverable.

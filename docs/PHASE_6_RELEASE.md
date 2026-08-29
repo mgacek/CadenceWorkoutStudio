@@ -10,19 +10,18 @@
 
 ## History review
 
-The complete Git scan found no credential values. Historical commits contain the original prototype author identity, non-secret placeholder key names, removed integration source, an old personal fixture, and a private Sites identifier. Those objects are unreachable from the challenge runtime but must be intentionally accepted or sanitized before a public GitHub push.
+The complete Git scan found no credential values. The public Git history starts at the Phase 1 synthetic-data boundary, preserves every subsequent challenge commit and date, uses a GitHub no-reply author address, removes deployer-specific `.openai/hosting.json`, and redacts the pre-challenge private Sites identifier and personal fixture reference from the historical audit. No pre-boundary integration source or personal athlete fixture is reachable from the public branch.
 
 ## Public deployment
 
 - URL: `https://cadence-workout-studio.mattgacek598.chatgpt.site`
-- Validated runtime source revision: `0deb09a3916a036f3635deab8bdcb48529784b87`
-- Sites version: 5
+- Validated runtime source revision: `1c8599d1bfa72ba232e1c6c3a55a64ed765f760d`
+- Sites version: 7
 - Final runtime verification: 2026-08-29
 - Public root and `/studio-split` render the same Split Studio; removed routes return 404.
 - A fresh ChatGPT in-app browser discovered and invoked exactly seven native tools.
 
 ## Remaining external deliverables
 
-- Create and push the public GitHub repository after deciding whether to accept or sanitize the historical identifiers described above.
 - Record and publish the under-three-minute YouTube demonstration.
 - Enter the validated live URL, repository URL, video URL, description, and testing instructions in Devpost.

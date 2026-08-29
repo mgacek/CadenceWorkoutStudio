@@ -8,9 +8,10 @@ The agent inspects the visible synthetic Studio, confirms the complete rider con
 
 - `npm test`: 25 passing tests covering synthetic isolation, templates and calculations, input bounds, revision changes, stale revision rejection, context invalidation, evaluation and repair, validation, approval/export gates, persistence, reset, tool schemas, and registration cleanup.
 - `npm run lint`: passes.
+- `npm run typecheck`: passes with strict TypeScript checking.
 - `npm run build`: passes and exposes `/` plus the `/studio-split` alias.
 - `npm run release:check`: passes its runtime scan for removed integrations, private data access, network requests, and legacy personal fixtures.
-- Three production browser tests complete the canonical tool-assisted flow, the ordinary manual validation → approval → export flow, persistence after reload, and the 390 px responsive layout.
+- Three production browser tests complete the canonical tool-assisted flow, the ordinary manual validation → approval → export flow, persistence after reload, and the 390 px responsive layout. Both production and complete dependency audits report zero vulnerabilities.
 
 ## Public browser evidence
 

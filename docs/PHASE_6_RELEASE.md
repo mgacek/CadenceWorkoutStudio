@@ -10,7 +10,7 @@
 
 ## History review
 
-The complete Git scan found no credential values. The public Git history starts at the Phase 1 synthetic-data boundary, preserves every subsequent challenge commit and date, uses a GitHub no-reply author address, removes deployer-specific `.openai/hosting.json`, and redacts the pre-challenge private Sites identifier and personal fixture reference from the historical audit. No pre-boundary integration source or personal athlete fixture is reachable from the public branch.
+The complete Git scan found no credential values. The public Git history starts at the Phase 1 synthetic-data boundary, preserves every subsequent challenge commit and date, uses a GitHub no-reply author address, and redacts the pre-challenge private Sites identifier and personal fixture reference from the historical audit. The current `.openai/hosting.json` identifies only this public challenge Site and is retained because the Sites build plugin requires it. No pre-boundary integration source or personal athlete fixture is reachable from the public branch.
 
 ## Public deployment
 

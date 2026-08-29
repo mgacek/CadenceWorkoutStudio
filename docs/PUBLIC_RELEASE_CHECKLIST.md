@@ -10,7 +10,7 @@ Complete this checklist before making the challenge repository public or deployi
 - [x] Scan the complete Git history for secrets and personal data.
 - [x] Remove or rewrite compromised history before publication, then rotate any exposed credential.
 - [x] Confirm the working tree contains no `.env`, token cache, database dump, device identifier, pairing record, or personal activity export.
-- [ ] Add an open-source `LICENSE` file and verify GitHub detects it in the repository About section.
+- [x] Add an open-source `LICENSE` file and verify GitHub detects it in the repository About section.
 
 ## Integrations and data
 

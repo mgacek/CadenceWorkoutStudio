@@ -35,10 +35,10 @@ Complete this checklist before making the challenge repository public or deployi
 
 - [ ] Label all rider and activity data as synthetic.
 - [ ] Describe the app as a training-planning demonstration, not medical guidance.
-- [ ] Keep inputs bounded to training availability and perceived leg feel.
+- [ ] Keep rider context, workout intent, blocks, and repair priorities within the documented Studio schemas and Cadence-owned boundaries.
 - [ ] Reject health emergencies, injury diagnosis, medication, and arbitrary medical instructions as unsupported product scope.
-- [ ] Require preview lifecycle validation before workout application.
-- [ ] Show every staged and applied change in the normal UI.
+- [ ] Reject stale revisions and require exact-revision validation before human approval or export.
+- [ ] Show every proposal, edit, repair, validation result, and approval-state change in the normal UI.
 
 ## Final live verification
 
@@ -46,7 +46,7 @@ Complete this checklist before making the challenge repository public or deployi
 - [ ] Site tools appear after a fresh reload in ChatGPT's in-app browser.
 - [ ] Primary prompt completes through WebMCP tools.
 - [ ] Manual UI completes the same flow without WebMCP.
-- [ ] Applied state persists after reload in the same isolated session.
+- [ ] Current draft, validation, and approval state persist after reload in the same isolated session.
 - [ ] Reset restores the canonical synthetic scenario.
 - [ ] Concurrent visitors do not overwrite one another's demo state.
 - [ ] Build, type checks, tests, and production smoke checks pass at the deployed revision.

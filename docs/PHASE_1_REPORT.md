@@ -1,5 +1,7 @@
 # Phase 1 completion report — 2026-08-26
 
+> Historical phase record. The dashboard and unfinished-work statements below describe the repository at the end of Phase 1, not the submitted product. See `PRODUCT_BRIEF.md` and `PHASE_5_VALIDATION.md` for the final Split Studio.
+
 ## Completed
 
 - Added the typed `CadenceRepository` boundary and reused its record types in the dashboard and pure training/activity-analysis services.

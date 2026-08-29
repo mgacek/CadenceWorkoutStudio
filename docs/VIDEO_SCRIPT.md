@@ -1,6 +1,6 @@
 # Required video script
 
-Target runtime: **2:42**. Keep the screen recording continuous where practical, but trim tool latency and cursor travel. Use `/studio-split` so the score, Cadence Check, revision fingerprint, and decision gate stay visible while the workout changes.
+Target runtime: **2:42**. Keep the screen recording continuous where practical, but trim tool latency and cursor travel. Use the public root `/`; it opens directly into Split Studio with the score, Cadence Check, revision fingerprint, and decision gate visible while the workout changes.
 
 ## Before recording
 
@@ -55,7 +55,7 @@ Do not narrate tool payloads or IDs. Let the visible tool activity and revision 
 ## Recording guardrails
 
 - Do not use **RUN SAFE SAMPLE** in the final take; it skips the required athlete edit and Cadence-owned repair story.
-- Do not show the secondary dashboard or reset at the end. They dilute the required workflow and add cutoff risk.
+- Keep the complete take on the single Studio workflow; do not spend the ending on reset or alternate routes.
 - Trim waiting time, but do not cut away from the visible transition from R02 failure to R03 repair.
 - Keep the final approved fingerprint visible long enough to read.
 - Stop by **2:45**. If a take runs long, shorten the alternatives shot before cutting any required step.

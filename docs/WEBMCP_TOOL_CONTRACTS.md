@@ -1,228 +1,128 @@
 # WebMCP tool contracts
 
-This file is authoritative for Cadence site tools. Keep the surface small. Tool handlers adapt inputs and outputs; domain services own calculations, validation, preview lifecycle, and persistence.
+This file is authoritative for Cadence site tools. Workout Studio registers exactly seven tools from `/` and `/studio-split`. Tool handlers adapt inputs and outputs; domain services own templates, calculations, editing boundaries, evaluation, repair, validation, and persistence.
 
 ## Shared rules
 
-- Register tools from the current page with `document.modelContext.registerTool` when supported.
+- Register tools with `document.modelContext.registerTool` only when the browser supports it.
+- Give each mounted registration set one `AbortController`, pass its `signal` in every registration, and abort it during cleanup.
 - Use JSON Schema with `additionalProperties: false`.
-- Make descriptions say what the tool reads or changes, including visible side effects.
-- Return stable identifiers and the state needed to verify the result.
-- Use the same repository and domain services as the manual UI.
-- Log each call visibly with tool name, summary, timestamp, and outcome. Exclude hidden reasoning and sensitive data.
-- Keep the page fully functional when no WebMCP implementation is present.
+- Make descriptions state what each tool reads or changes and what becomes visible.
+- Return stable draft identifiers, exact revisions, and enough resulting state to verify each call.
+- Reuse the same repository and domain services as the manual UI.
+- Log every call visibly with tool name, summary, timestamp, source, and outcome; never expose hidden reasoning or sensitive data.
+- Reject stale revisions and unsupported inputs with typed, recoverable errors.
+- Keep the page fully functional when WebMCP is unavailable.
+- Never register approval, export, or reset as a site tool.
 
-## `inspect_training_context`
+## `inspect_workout_studio`
 
-Read the bounded context required for today's workout decision.
-
-**Side effects:** none.
+Read the complete planning context, readiness, protected session, approved templates, editing boundaries, local-library count, and exact current visible draft.
 
 **Input:** empty object.
 
-**Output:**
+**Side effects:** focuses the Studio and adds a visible site-tool activity entry; it does not modify the draft. Set `annotations.readOnlyHint` to `true`.
 
-```json
-{
-  "contextVersion": "string",
-  "rider": {
-    "displayName": "string",
-    "ftpWatts": 268,
-    "goal": "string"
-  },
-  "readiness": {
-    "score": 68,
-    "band": "moderate",
-    "updatedAt": "ISO-8601"
-  },
-  "todayWorkout": {
-    "workoutId": "string",
-    "name": "string",
-    "durationMinutes": 75,
-    "intensityBand": "sweet_spot",
-    "trainingCost": "moderate_high"
-  },
-  "weeklyLoad": 226,
-  "recentActivities": [],
-  "protectedSessions": [],
-  "allowedLegFeel": ["good", "normal", "heavy", "very_heavy"],
-  "allowedTimeRangeMinutes": { "minimum": 20, "maximum": 240 }
-}
-```
+## `set_workout_context`
 
-Set `annotations.readOnlyHint` to `true`.
-
-## `inspect_activity`
-
-Read one synthetic activity and its existing Cadence analysis.
-
-**Side effects:** selects and visibly opens the activity analysis so the rider can inspect the same evidence.
+Visibly confirm the athlete's complete planning context.
 
 **Input:**
 
-```json
-{
-  "activityId": "string"
-}
-```
+- `goal`: `endurance`, `ftp`, `vo2_max`, `recovery`, or `race_preparation`;
+- `availableMinutes`: integer from 20 through 240;
+- `rideEnvironment`: `indoor` or `outdoor`;
+- `recentTraining`: `low`, `medium`, or `hard`;
+- `ftpWatts`: integer from 100 through 500.
 
-**Output:** activity facts, bounded analysis, and `visibleView: "activity_analysis"`.
+**Side effects:** atomically updates the synthetic profile and visible context, records agent provenance, and increments an existing draft's revision when context changes, clearing validation and approval.
 
-This tool supports explanation and evidence inspection; it must not generate or modify workouts.
+**Output:** every confirmed value, confirmation timestamp, context version, and exact current draft revision. This operation does not create, approve, or export a workout.
 
-## `preview_workout_adjustment`
+## `propose_workout_from_intent`
 
-Stage a deterministic adjustment and open the visible Workout Decision comparison. This operation does not replace the current workout.
-
-**Side effects:** creates temporary preview state, adds a visible activity-log entry, and focuses the decision workspace.
+Ask Cadence to select and visibly render a deterministic workout from an approved template.
 
 **Input:**
 
-```json
-{
-  "availableMinutes": 45,
-  "legFeel": "heavy",
-  "preserveProtectedSession": true
-}
-```
+- `trainingGoal`: `threshold_variability`, `sustained_power`, or `aerobic_endurance`;
+- optional name and descriptive intent;
+- optional `targetFtpPercent` from 60 through 105;
+- required constraints: available minutes, maximum training load, minimum cooldown minutes, and protected-session intent.
 
-Constraints:
+**Side effects:** creates or replaces the visible draft and records template-selection provenance.
 
-- `availableMinutes`: integer from 20 through 240.
-- `legFeel`: `good`, `normal`, `heavy`, or `very_heavy`.
-- `preserveProtectedSession`: boolean.
+**Output:** stable draft identifier, revision, exact blocks, live metrics, selection rationale, rejected alternatives, fitting actions, and `visibleView: "workout_studio"`. This operation does not approve or export the draft.
 
-**Output:**
+## `replace_workout_blocks`
 
-```json
-{
-  "previewId": "string",
-  "contextVersion": "string",
-  "expiresAt": "ISO-8601",
-  "status": "awaiting_review",
-  "original": {},
-  "proposed": {},
-  "changes": [],
-  "evidence": [],
-  "rationale": [],
-  "protectedSessionImpact": "preserved",
-  "visibleView": "workout_decision"
-}
-```
+Replace the exact current block list.
 
-The handler must reject unsupported inputs rather than interpreting free-form training or health instructions.
+**Input:** `draftId`, current `revision`, and one through twenty structured blocks. Each block has a stable identifier, type, label, duration, repetitions, and FTP percentage; ramp blocks may include an end FTP percentage.
 
-## `apply_workout_adjustment`
+Cadence rejects stale revisions and values outside 1–60 minutes, 1–12 repetitions, or 40–125% FTP.
 
-Apply the exact current preview after the rider has reviewed and authorized it.
+**Side effects:** increments the revision, visibly updates the score and metrics, records agent provenance, and clears validation and approval.
 
-**Side effects:** replaces today's synthetic demo workout, consumes the preview, persists the decision for the current demo session, updates the visible dashboard, and adds an activity-log entry.
+**Output:** updated identifier, revision, blocks, metrics, guardrail summary, and visible state.
 
-**Input:**
+## `evaluate_workout_draft`
 
-```json
-{
-  "previewId": "string"
-}
-```
+Read and visibly evaluate `draftId` and the exact current `revision`.
 
-**Validation:**
+**Side effects:** records an agent evaluation in the collaboration trace and attaches exact-revision findings to the guardrail panel. It does not change blocks, validation, approval, or export state.
 
-- Preview exists and belongs to the current demo session.
-- Preview has not expired, been rejected, or been used.
-- Context version still matches the state used to create it.
-- Proposed workout still passes current domain rules.
-- The visible decision workspace is showing the same preview.
+**Output:** blocking issues, warnings, original-versus-current changes, protected-session impact, and bounded repair recommendations with tradeoffs.
 
-**Output:** applied decision identifier, resulting workout, applied timestamp, consumed preview identifier, and enough context to verify the dashboard.
+## `revise_workout_draft`
 
-Failures return a typed recoverable error such as `preview_not_found`, `preview_expired`, `context_changed`, `preview_already_used`, or `proposal_invalid`.
+Ask Cadence to repair `draftId` and the exact current `revision` toward `fit_constraints`, `preserve_quality`, or `outdoor_ready`.
 
-## `discard_workout_adjustment`
+**Input:** the outcome plus one or more named priorities: preserve threshold time, preserve cooldown, protect the upcoming ride, or adapt outdoor execution.
 
-Discard the current preview while retaining the original workout.
+Cadence—not the agent—selects concrete block changes.
 
-**Side effects:** marks the preview rejected, closes or updates the comparison, and adds a visible activity-log entry.
+**Side effects:** creates a new revision, visibly records the repair and its actions, produces a fresh evaluation, and clears validation and approval.
 
-**Input:** preview identifier.
+**Output:** new revision, exact blocks and metrics, repair actions, tradeoffs, and evaluation. This operation never exports the workout.
 
-**Output:** rejected decision state and unchanged current workout.
+## `validate_workout_draft`
 
-## Human-only reset
+Validate `draftId` and the exact current `revision` against confirmed FTP and ride environment, readiness, available time, load ceiling, cooldown requirement, and protected-ride boundary.
 
-Keep `Reset synthetic demo` as an obvious human UI action rather than an agent tool. Resetting destroys the current session's demo changes and should remain deliberate and visible.
+**Side effects:** successful validation records the validated revision and visibly enables human approval. It does not approve or export.
 
-## Workout Studio tools
+**Failures:** missing context, stale revision, or guardrail errors return typed, recoverable failures with enough current state to continue.
 
-Workout Studio registers seven tools from `/` (with `/studio` retained as an alias). They confirm current rider context, propose from training intent, edit, evaluate, repair, and validate a revisioned draft, but deliberately do not expose approval or export to an agent. Those actions remain explicit human controls.
+## Human-only actions
 
-### `inspect_workout_studio`
-
-Read the complete planning context (goal, available time, environment, recent training, and FTP), readiness, the protected session, approved templates, editing boundaries, local-library count, and the exact current visible draft. **Side effects:** focuses the Studio and adds a visible site-tool activity entry; it does not modify the workout draft.
-
-Input is an empty object. Set `annotations.readOnlyHint` to `true`.
-
-### `set_workout_context`
-
-Visibly confirm the athlete's complete planning context before validation.
-
-Input requires `goal` (`endurance`, `ftp`, `vo2_max`, `recovery`, or `race_preparation`), integer `availableMinutes` from 20 through 240, `rideEnvironment` (`indoor` or `outdoor`), `recentTraining` (`low`, `medium`, or `hard`), and integer `ftpWatts` from 100 through 500. The operation atomically updates the synthetic profile and visible Studio planning context, adds an agent-provenance event, and invalidates validation or approval on an existing draft by incrementing its revision. Output includes every confirmed value, confirmation timestamp, context version, and exact current draft revision.
-
-This operation does not create, approve, or export a workout.
-
-### `propose_workout_from_intent`
-
-Ask Cadence to choose and visibly render a deterministic workout structure from `threshold_variability`, `sustained_power`, or `aerobic_endurance`.
-
-Input includes the training goal, optional name and descriptive intent, optional target FTP percentage from 60 through 105, and required constraints: available minutes, maximum training load, minimum cooldown minutes, and protected-session intent. Cadence selects an approved template, deterministically fits it to the constraints where possible, and returns the stable draft identifier, exact blocks, live metrics, selection rationale, rejected alternatives, fitting actions, and `visibleView: "workout_studio"`.
-
-This operation does not approve or export the draft.
-
-### `replace_workout_blocks`
-
-Replace the exact current block list using `draftId`, current `revision`, and one through twenty structured blocks. Each block has a stable identifier, type, label, duration, repetitions, and FTP percentage. Optional ramp-end FTP percentage is supported.
-
-Cadence rejects stale revisions and values outside 1–60 minutes, 1–12 repetitions, or 40–125% FTP. A successful replacement increments the revision, visibly updates the score and metrics, records agent provenance, and clears prior validation and approval.
-
-### `evaluate_workout_draft`
-
-Read and visibly evaluate `draftId` and the exact current `revision`. Output includes blocking issues, warnings, original-versus-current changed blocks, protected-session impact, and bounded repair recommendations with their tradeoffs.
-
-Evaluation does not change workout blocks, validation state, approval, or export. It records an agent evaluation in the visible collaboration trace and attaches the exact-revision evaluation to the guardrail panel.
-
-### `revise_workout_draft`
-
-Ask Cadence to repair `draftId` and the exact current `revision` toward `fit_constraints`, `preserve_quality`, or `outdoor_ready`. Input also supplies one or more named priorities: preserve threshold time, preserve cooldown, protect the upcoming ride, or adapt outdoor execution.
-
-Cadence—not the agent—selects the concrete block changes. A successful repair returns the new revision, exact blocks and metrics, repair actions, and a fresh evaluation. It visibly records the repair, clears previous validation and approval, and never exports the workout.
-
-### `validate_workout_draft`
-
-Validate `draftId` and the exact current `revision` against confirmed FTP and ride environment, readiness, available time, load ceiling, cooldown requirement, and protected-ride boundary. Successful validation records the validated revision and visibly enables human approval. Missing context, stale revisions, and drafts with errors return typed recoverable failures.
-
-### Human-only Studio actions
-
-`Approve exact revision` and the `.zwo` and JSON download controls are intentionally not site tools. Manual approval rechecks a draft when needed, then locks its exact revision. Any later edit or rider-context change clears approval. Exporting asserts that the approved revision still equals the current revision. `.zwo` export is disabled for outdoor workouts because it is an indoor-trainer format.
+`Approve exact revision`, JSON download, `.zwo` download, and `Reset synthetic demo` are intentionally absent from the site-tool catalog. Human approval rechecks and locks the exact validated revision. Any later edit or context change clears approval. Export asserts that the approved revision still equals the current revision. `.zwo` is available only for indoor workouts.
 
 ## Registration shape
 
-Use a small client module that composes existing services:
+Keep registration in a small client adapter and place no workout rules, FTP calculations, or persistence behavior inside it:
 
 ```ts
-if (typeof document.modelContext?.registerTool === "function") {
-  await document.modelContext.registerTool({
-    name: "inspect_training_context",
-    description:
-      "Read the synthetic rider's bounded training context for today's visible workout decision. This does not change Cadence.",
-    inputSchema: {
-      type: "object",
-      properties: {},
-      additionalProperties: false
-    },
-    annotations: { readOnlyHint: true },
-    execute: async () => cadenceServices.inspectTrainingContext()
-  });
-}
-```
+const controller = new AbortController();
 
-Do not place workout rules, FTP calculations, or persistence behavior inside the registration module.
+if (typeof document.modelContext?.registerTool === "function") {
+  await document.modelContext.registerTool(
+    {
+      name: "inspect_workout_studio",
+      description:
+        "Read the visible synthetic Workout Studio context and exact current draft without changing it.",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false
+      },
+      annotations: { readOnlyHint: true },
+      execute: async () => cadenceServices.inspectWorkoutStudio()
+    },
+    { signal: controller.signal }
+  );
+}
+
+// Component cleanup:
+controller.abort();
+```

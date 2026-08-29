@@ -1,33 +1,31 @@
-# Phase 5 validation report — 2026-08-26
+# Phase 5 final validation report — 2026-08-29
 
-## Story
+## Canonical story
 
-The rider or agent inspects the bounded synthetic context, stages a 45-minute/heavy-legs proposal, reviews the visible tradeoffs, records human authorization, applies the exact preview, reloads, and verifies the resulting workout.
+The agent inspects the visible synthetic Studio, confirms the complete rider context, proposes a bounded over-under draft, evaluates an athlete edit on the exact current revision, asks Cadence to repair the constraint conflict, and validates the repaired revision. The athlete then approves and exports the exact fingerprint.
 
 ## Automated gates
 
-- `npm test`: 18 passing tests covering approved templates, input bounds, canonical output, preview identity/expiry, evidence, stale context, mismatch, rejection, expiration, authorization, one-time application, storage isolation, reset, tool schemas, and registration cleanup.
+- `npm test`: 37 passing tests covering synthetic isolation, templates and calculations, input bounds, revision changes, stale revision rejection, context invalidation, evaluation and repair, validation, approval/export gates, persistence, reset, tool schemas, and registration cleanup.
 - `npm run lint`: passes.
-- `npm run build`: passes and exposes only `/`.
-- `npm run release:check`: scans the complete runtime source for removed integration paths, private database access, network requests, and the original personal fixture.
+- `npm run build`: passes and exposes `/` plus the `/studio-split` alias.
+- `npm run release:check`: passes its runtime scan for removed integrations, private data access, network requests, and legacy personal fixtures.
+- Production browser automation completes the canonical context → proposal → athlete edit → evaluation → repair → validation flow and verifies the visible state transitions.
 
-## Browser evidence
+## Public browser evidence
 
-Validated in a fresh local in-app browser session:
+Validated against `https://cadence-webmcp-challenge.mattgacek598.chatgpt.site` in a fresh ChatGPT in-app browser session:
 
 | Boundary | Result | Evidence |
 | --- | --- | --- |
-| Initial UI | Pass | Dashboard and empty Workout Decision rendered; no error overlay. |
-| WebMCP discovery | Pass | Five documented tools appeared with exact schemas and read-only annotation. |
-| Inspect | Pass | Returned fictional rider, 268 W FTP, moderate readiness, current workout, recent activities, weekly load, and protected Saturday ride. |
-| Preview | Pass | Returned and visibly rendered the 75 → 45 minute, sweet-spot → tempo, moderate-high → moderate proposal. |
-| Unauthorized apply | Pass | Rejected with `review_required`; current workout remained unchanged. |
-| Human authorization | Pass | Visible status changed to `authorized` and exact preview identity remained shown. |
-| Tool apply | Pass | Returned a decision ID and changed the visible dashboard to `2 × 10 minutes at tempo`, 45 minutes. |
-| Reload | Pass | Applied workout and decision persisted; browser console contained no errors. |
+| Initial UI | Pass | The public root rendered Split Studio with synthetic context, empty score state, guardrails, and the locked human decision gate. |
+| Native discovery | Pass | Exactly seven documented site tools appeared after a fresh load. |
+| Inspect | Pass | `inspect_workout_studio` returned the same context, templates, boundaries, and draft state visible in Studio. |
+| Context and proposal | Pass | The complete five-field context became visible; Cadence selected and rendered the bounded over-under structure with rationale and alternatives. |
+| Athlete edit | Pass | The direct repetition edit created the next revision, updated metrics and diffs, and cleared validation/approval. |
+| Evaluation and repair | Pass | Exact-revision evaluation exposed the duration issue; Cadence's bounded repair created a new visible revision with actions and tradeoffs. |
+| Validation | Pass | The exact repaired revision passed all current guardrails and enabled human approval without approving it. |
+| Manual boundary | Pass | Approval and export remained ordinary UI controls and were absent from the seven-tool catalog. |
+| Persistence and layout | Pass | Browser-local state survived reload; the 390 px layout had no horizontal overflow. |
 
-Unit-level failure coverage verifies revise/replace, reject, stale preview, mismatch, expiry, reuse, and reset. Final public-URL verification is recorded after deployment.
-
-## Standalone Workout Studio verification
-
-The later standalone Studio expansion was validated locally with 31 passing tests, lint, and a production build exposing `/`, `/studio`, and `/dashboard`. The browser discovered seven Studio tools and completed context confirmation → intent proposal → athlete edit → exact-revision evaluation → bounded Cadence repair → validation. The visible selection rationale, rejected alternatives, evaluation, repair actions, collaboration trace, and human approval gate all matched tool output; the 390 px layout had no horizontal overflow.
+The current submission product has no alternate dashboard or legacy adjustment workflow. `/studio-split` is only an alias of the same root Studio.

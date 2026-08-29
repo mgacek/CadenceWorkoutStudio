@@ -1,5 +1,7 @@
 # Phase 0 audit — 2026-08-26
 
+> Historical baseline record. It documents the product that existed before the challenge implementation; it is not a description of the submitted product. See `PRODUCT_BRIEF.md` for the current Split Studio.
+
 ## Repository and runtime baseline
 
 - Branch: `main` at `e8b7246` (`Polish Cadence dashboard UI`) before challenge-edition changes.

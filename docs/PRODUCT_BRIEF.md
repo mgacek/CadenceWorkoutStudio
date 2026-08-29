@@ -4,158 +4,113 @@
 
 **Cadence WebMCP — Collaborative Workout Studio**
 
-Cadence turns a static workout recommendation into a transparent, negotiated training decision. A browser agent works from structured training evidence, Cadence enforces bounded coaching rules, and the athlete controls the final prescription from the same visible interface.
+Cadence turns workout creation into a transparent collaboration between an athlete, a browser agent, and deterministic coaching rules. The agent can inspect structured context, propose and revise a workout, and ask Cadence to evaluate it. Cadence owns the templates, calculations, guardrails, and exact-revision validation. The athlete owns approval and export from the same visible interface.
 
-Workout Studio is the challenge edition's primary experience. An agent or athlete confirms the rider's goal, available time, indoor or outdoor environment, recent training level, and current FTP, starts from an approved template, and collaborates on a visibly rendered interval score. Cadence calculates and validates every block, and the exact reviewed revision must be human-approved before it can be exported.
+The challenge edition has one product and one workflow. The public application opens directly into the Split Studio at `/`; `/studio-split` is a compatibility alias for the same experience and state.
 
 ## Demo audience
 
-A self-coached cyclist who has a planned workout but must reconcile it with available time, perceived fatigue, recent load, and an important upcoming ride.
+A self-coached cyclist who wants a useful workout that fits available time, current training context, and an important upcoming ride.
 
-The public challenge edition uses a fictional rider and synthetic records. It is a training-planning demonstration, not medical advice and not a physiological diagnostic product.
+The public challenge edition uses a fictional rider and synthetic records. It is a training-planning demonstration, not medical advice or a physiological diagnostic product.
 
 ## Primary scenario
 
-The rider opens directly into Workout Studio. Cadence already provides synthetic readiness, training load, and a protected Saturday ride, while five current-session planning facts are made explicit:
-
-- goal;
-- available time;
-- recent training level;
-- current FTP;
-- indoor or outdoor execution.
+The rider opens Workout Studio. Cadence provides synthetic readiness, recent training evidence, and a protected Saturday ride. Five current-session planning facts are explicit: goal, available time, indoor or outdoor environment, recent training level, and FTP.
 
 The user asks:
 
 > Create a 60-minute over-under workout around 95% FTP, keep the training load below 75, protect Saturday's ride, and give me a 10-minute cooldown. Ask for anything you still need, and let me review it before exporting it.
 
-Cadence and the agent complete this workflow:
+Cadence and the agent complete one visible workflow:
 
-1. Inspect the bounded Studio context and identify missing rider inputs.
-2. Confirm goal, available time, ride environment, recent training, and current FTP, then visibly record them.
-3. Create and render a deterministic, structured draft from an approved template.
-4. Let the athlete directly edit a work block on the interval timeline.
-5. Show original-versus-current changes, live totals, constraint meters, guardrails, and a human-agent activity trace.
-6. Let the agent repair the exact current revision and validate it against Cadence-owned rules.
-7. Let the athlete approve the exact validated fingerprint.
-8. Export the reviewed version as readable JSON or an indoor `.zwo` workout.
-
-The secondary dashboard decision scenario starts with:
-
-- a 75-minute `3 × 12 minutes at sweet spot` workout;
-- moderate readiness and a recent aerobic ride;
-- a weekly load visible on the dashboard;
-- a protected Saturday long ride;
-- an FTP and event goal;
-- one evidence-backed coaching memory.
-
-The dashboard user asks:
-
-> I only have 45 minutes today and my legs feel heavy. Adjust today's workout without compromising Saturday's long ride.
-
-Cadence and the agent complete this workflow:
-
-1. Inspect the bounded training context.
-2. Stage a deterministic proposal rather than saving a change.
-3. Open a visible original-versus-proposed comparison.
-4. Explain the duration, intensity, training-cost, and future-session tradeoffs.
-5. Let the athlete approve, revise, keep the original, or reject the proposal.
-6. Apply only the exact current preview.
-7. Persist and visibly verify the final state after reload.
+1. Inspect the bounded Studio context and current draft.
+2. Confirm the complete five-field rider context.
+3. Propose and render a deterministic draft from an approved template.
+4. Let the athlete directly edit a work block on the interval score.
+5. Evaluate the exact revision, including changes, metrics, guardrails, and tradeoffs.
+6. Let Cadence repair the exact revision toward a named outcome and validate the result.
+7. Let the athlete approve the exact validated revision.
+8. Export the approved revision as readable JSON or, for indoor rides, `.zwo`.
+9. Reload and verify that the current draft and decision state remain visible.
 
 ## Shared artifact
 
-The shared artifact is a **Workout Decision** with these states:
-
-```text
-recommended → previewed → applied
-                      ↘ rejected
-                      ↘ expired
-```
-
-It contains:
-
-- original prescription;
-- proposed prescription;
-- rider-supplied constraints;
-- evidence Cadence used;
-- rule-driven rationale;
-- protected-session impact;
-- preview identifier and expiry;
-- decision status and timestamp.
-
-The companion shared artifact is a revisioned **Workout Studio Draft**:
+The shared artifact is a revisioned **Workout Studio Draft**:
 
 ```text
 draft → validated → approved → exported
-   ↑         │           │
-   └── edit ─┴───────────┘
+  ↑          │          │
+  └── edit ──┴──────────┘
 ```
 
-Any manual or site-tool edit increments the revision and clears validation and approval. The artifact contains the original and current interval blocks, live duration/intensity/load/zone metrics, constraints, guardrail results, provenance, and revision history.
+Any block edit or context change increments the revision and clears validation and approval. The artifact contains:
+
+- confirmed rider context and constraints;
+- original and current interval blocks;
+- duration, intensity factor, training load, and time-in-zone metrics;
+- blocking issues, warnings, and protected-session impact;
+- template-selection and repair rationale;
+- human and agent provenance;
+- validation state and exact-revision approval fingerprint.
 
 ## Product principles
 
 ### Visible
 
-Agent activity changes the same interface the athlete is reviewing. Preview, rationale, approval state, and final result are never tool-only state.
+Agent activity changes the same interface the athlete is reviewing. The proposal, score, changes, evaluation, validation, and approval state are never tool-only state.
 
 ### Bounded
 
-The agent supplies intent and constraints. Cadence selects from allowed templates and owns duration floors, FTP-relative ranges, intensity ceilings, recovery spacing, and protected-session rules.
+The agent supplies intent and constraints. Cadence selects approved templates and owns duration, FTP-relative ranges, intensity ceilings, cooldown requirements, recovery spacing, load limits, and protected-session rules.
 
 ### Reviewable
 
-Preview and apply are separate operations. The athlete can compare, revise, reject, or keep the original before persistence.
+Every mutation names the current draft revision. Evaluation is read-only, repairs show concrete actions and tradeoffs, and human approval locks only the exact validated revision.
 
 ### Verifiable
 
-Every tool returns identifiers and resulting state. The UI shows recent site-tool activity and the agent can inspect the final decision after it changes.
+Every tool returns stable identifiers and resulting state. The UI shows the same draft, guardrail results, and recent site-tool activity.
 
 ### Complete without an agent
 
-The ordinary UI exposes the same constraint form, preview, approval, rejection, persistence, and reset behavior.
+The ordinary UI supports context entry, template creation, direct editing, validation, approval, export, persistence, and reset without WebMCP.
 
 ## In scope
 
-- One fictional rider and deterministic synthetic activity history.
-- A standalone, full-width Workout Studio at the application root.
-- A comparison split-workspace route at `/studio-split`: configuration scrolls independently on the left while the complete `02 / The Score` workout, guardrails, and decision gate remain visible on the right; narrow screens stack the same content without losing functionality.
-- A visible WebMCP connection panel and tool inspector that distinguish native ChatGPT site-tool mode from the ordinary-browser demo bridge, enumerate the seven authoritative tool definitions, provide a copyable prompt and safe sample sequence, show recent activity, and explain the human-only release boundary.
-- A secondary training dashboard at `/dashboard` with weekly context, recent activities, coaching note, and coaching memory.
-- One protected upcoming ride.
-- A Workout Decision surface.
-- A dedicated full-width Workout Studio with approved over-under, sweet-spot, and endurance starting templates.
-- Direct block editing, live metrics, original-versus-current history, and FTP/readiness/time/load/cooldown/protected-ride guardrails.
-- Browser-local draft persistence and approval-gated `.zwo` and readable JSON export.
-- Narrow Studio site tools for inspection, visible five-field rider-context confirmation, intent-driven proposal, structured block replacement, exact-revision evaluation, bounded repair, and validation.
-- Manual and WebMCP-driven preview and apply flows.
-- Resettable isolated demo persistence.
-- Visible site-tool activity.
-- Public live deployment and complete public repository.
+- One fictional rider and deterministic synthetic training context.
+- One standalone Split Studio at `/`, with `/studio-split` as an alias.
+- Approved over-under, sweet-spot, and endurance starting templates.
+- Direct block editing, original-versus-current history, live metrics, and guardrails.
+- A visible WebMCP inspector that lists exactly seven authoritative tools, runtime mode, safe examples, recent activity, and the human-only boundary.
+- Site tools for inspection, complete context confirmation, intent-driven proposal, structured block replacement, exact-revision evaluation, bounded repair, and validation.
+- Exact-revision human approval and approval-gated JSON or indoor `.zwo` export.
+- Browser-local persistence and a deliberate human-only reset.
+- Responsive, keyboard-accessible operation without WebMCP.
+- Public live deployment and a complete public repository.
 
 ## Out of scope
 
-- Real Wahoo or Strava access.
-- HealthKit, Apple Watch, pairing codes, or health-data ingestion.
-- OAuth, user accounts, billing, notifications, or email.
+- Real Wahoo, Strava, HealthKit, Apple Watch, or personal athlete data.
+- OAuth, user accounts, billing, notifications, email, or a private backend.
 - Free-form model generation inside Cadence.
-- Medical readiness claims or injury recommendations.
-- Long-range periodization.
-- Arbitrary block types or power targets outside Cadence-owned editing boundaries.
-- Multiple athletes or coach-admin workflows.
+- Medical readiness claims, injury recommendations, or physiological diagnosis.
+- Long-range periodization, multiple athletes, or coach-admin workflows.
+- Arbitrary block types or power targets outside Cadence-owned boundaries.
+- Agent-controlled approval, export, or reset.
 
 ## Positioning
 
 Avoid “AI cycling coach with WebMCP.” Use:
 
-> Cadence is a shared training-decision workspace where an agent can inspect structured training evidence, stage a bounded adjustment, and apply it only after the rider reviews the exact tradeoffs.
+> Cadence is a shared workout-composition workspace where an agent can turn athlete intent into a bounded, inspectable draft while Cadence validates the exact revision and the athlete retains final approval.
 
 ## Success measures
 
-- A first-time judge understands the shared artifact within 15 seconds.
-- The primary prompt completes through site tools without DOM guessing.
-- The preview visibly explains what changed and what is protected.
-- The apply operation rejects missing, stale, mismatched, or previously used previews.
-- A page reload retains the applied decision in that demo session.
-- Reset restores the canonical demonstration in one action.
+- A first-time judge understands the shared draft and human release boundary within 15 seconds.
+- The primary prompt completes through the seven site tools without DOM guessing.
+- The exact proposal, edit, evaluation, repair, and validation are visible in the interface.
+- Stale draft revisions fail deterministically.
+- Approval and export are impossible until the exact current revision validates.
+- A reload retains the current browser-local state; reset restores the canonical synthetic demo.
 - The live app remains fully usable when WebMCP is unavailable.

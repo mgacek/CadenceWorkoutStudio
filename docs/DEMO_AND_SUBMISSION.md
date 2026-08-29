@@ -2,45 +2,47 @@
 
 ## One-sentence pitch
 
-Cadence is a shared training-decision workspace where an agent can inspect structured training evidence, stage a bounded workout adjustment, and apply it only after the rider reviews the exact tradeoffs.
+Cadence is a shared workout canvas where an agent and athlete construct an interval session together while Cadence enforces the training boundaries and preserves human approval.
 
 ## Demonstration prompt
 
-> I only have 45 minutes today and my legs feel heavy. Adjust today's workout without compromising Saturday's long ride.
+> Create a 60-minute over-under workout around 95% FTP, keep the training load below 75, protect Saturday's ride, and give me a 10-minute cooldown. Ask for anything you still need, and let me review it before exporting it.
 
 ## Three-minute video outline
 
+For the ready-to-record 2:42 narration, exact athlete edit, tool sequence, and recording guardrails, use [`VIDEO_SCRIPT.md`](./VIDEO_SCRIPT.md).
+
 ### 0:00–0:20 — Problem and product
 
-Show the Cadence dashboard, synthetic-data badge, 75-minute sweet-spot prescription, weekly load, and protected Saturday ride. State that ordinary agents would otherwise scrape and click the interface.
+Open directly into Workout Studio. Show the `ChatGPT connected` panel, seven-tool count, visual interval score, synthetic readiness and protected-ride guardrails, context card, and approval lock. State that the public site remains fully usable in manual mode and becomes a shared agent workspace when opened in ChatGPT's built-in browser.
 
 ### 0:20–0:45 — WebMCP discovery
 
-Show the available Cadence site tools. Explain that tools use the same visible state and application services as the human UI.
+Open the `WebMCP · 7 tools` inspector. Show that its catalog matches the tools discovered by the browser, point out the native-versus-local runtime status, and run the safe sample if demonstrating without an agent. Explain that native registration and the local inspector share the same execution adapter and application services. Close on the human decision gate: neither path can approve or export.
 
-### 0:45–1:10 — Inspect
+### 0:45–1:10 — Inspect and complete context
 
-Give the demonstration prompt. Let the agent call `inspect_training_context`. Briefly show the structured readiness, current workout, weekly load, and protected session.
+Give the demonstration prompt. Let the agent call `inspect_workout_studio`, read the visible goal, available time, environment, recent training, and FTP planning context, confirm any missing values with the rider, then call `set_workout_context`. Show that the complete context update is visible in Studio.
 
-### 1:10–1:45 — Preview
+### 1:10–1:40 — Create and edit together
 
-Let the agent call `preview_workout_adjustment`. Cadence should automatically focus the Workout Decision comparison. Show the original 75-minute workout beside the bounded 45-minute proposal, with evidence and protected-session impact.
+Let the agent call `propose_workout_from_intent` with `threshold_variability`. Cadence selects over-unders, visibly explains why it rejected the other structures, and renders every interval with live duration, intensity, load, and zone totals. Have the athlete change one repetition directly so the score, diff marker, and duration ceiling update immediately.
 
-### 1:45–2:15 — Human review
+### 1:40–2:10 — Agent repair and validation
 
-Point out that the workout has not changed. Show the rider inspecting the rationale and either revising once or explicitly authorizing the proposal.
+Let the agent call `evaluate_workout_draft` on the exact current revision. Show the time violation, changed block, protected-ride impact, and recommended tradeoff. Then call `revise_workout_draft` with `fit_constraints`, preserving threshold time, cooldown, and Saturday. Cadence shortens easy recovery, visibly records the repair, and the agent calls `validate_workout_draft` on the new revision.
 
-### 2:15–2:35 — Apply and verify
+### 2:10–2:35 — Human approval and export
 
-Let the agent call `apply_workout_adjustment`. Show the dashboard update, visible tool-activity entry, and resulting workout identifier. Reload and verify persistence.
+Point out the exact revision fingerprint. The athlete—not the agent—approves it, which rechecks and locks that revision before downloading readable JSON or an indoor-only `.zwo` file.
 
 ### 2:35–2:55 — Human fallback and reset
 
-Show that the same workflow is available manually, then reset the synthetic demo.
+Show that every creation and editing action is also available manually, briefly visit the secondary training dashboard, then reset the synthetic demo.
 
 ### 2:55–3:00 — Close
 
-Restate the distinction: the agent supplies intent, Cadence owns the coaching boundaries, and the athlete owns the final decision.
+Restate the distinction: the agent helps compose, Cadence owns the training boundaries, and the athlete approves the exact artifact.
 
 ## Required submission materials
 
@@ -58,11 +60,11 @@ Prepare and verify:
 
 ### WebMCP leverage
 
-WebMCP replaces fragile dashboard scraping with narrow domain tools for inspecting structured training context, staging a validated proposal, and applying the exact reviewed preview. Each call is reflected in the shared visible interface.
+WebMCP turns the workout itself into a shared artifact. Narrow domain tools let an agent identify missing rider context, visibly confirm it, construct structured intervals, repair the athlete's current revision, and validate the result without scraping the timeline. Every call is reflected in the same Studio the athlete edits.
 
 ### Execution
 
-Cadence is a complete responsive product with a deterministic decision engine, manual and agent-driven workflows, preview lifecycle protection, isolated persistence, synthetic fixtures, automated tests, and a public deployment.
+Cadence is a complete responsive Studio with deterministic workout calculations, manual and agent-driven editing, revision and approval protection, isolated persistence, standards-based export, synthetic fixtures, automated tests, and a public deployment.
 
 ### Potential impact
 
@@ -70,8 +72,8 @@ Self-coached athletes repeatedly reconcile planned work with time, fatigue, rece
 
 ### Creativity and ambition
 
-The submission applies WebMCP's shared-artifact pattern to a trust-sensitive training decision. The agent does not replace the coach logic or athlete; it collaborates through a bounded decision surface with visible evidence and explicit control.
+The submission applies WebMCP's shared-artifact pattern to a visual workout score. The athlete can deliberately break a constraint, the agent can repair the exact revision, and Cadence can validate the result—all while authorship, diffs, guardrails, and approval remain visible.
 
 ## Final description draft
 
-Cadence transforms a static cycling recommendation into a shared workout decision. Through WebMCP, an agent can inspect the synthetic rider's structured readiness, recent load, current prescription, and protected upcoming session. It can then stage a bounded adjustment using narrow rider constraints such as available time and perceived leg feel. Cadence—not the agent—selects from approved templates, enforces FTP-relative intensity and recovery rules, and renders an original-versus-proposed comparison in the same interface the rider is reviewing. Nothing changes until the athlete authorizes the exact current preview. The applied result remains visible and verifiable after reload, while the entire workflow also works manually in browsers without WebMCP.
+Cadence turns workout creation into a shared, reviewable artifact. Through WebMCP, an agent can inspect synthetic readiness and protected-session evidence, identify missing current facts, and visibly confirm the rider's FTP and indoor or outdoor environment. It can construct a structured workout from approved templates, then collaborate on the athlete's exact current revision while Cadence—not the agent—calculates duration, intensity, load, and time in zone and enforces editing and safety boundaries. Original-versus-current changes, provenance, constraint meters, and validation remain visible throughout. Only the athlete can approve or export the exact checked fingerprint, and the full workflow also works manually without WebMCP.

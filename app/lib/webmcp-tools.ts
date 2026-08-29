@@ -52,7 +52,7 @@ export const cadenceToolDefinitions = [
 ] as const;
 
 type Registration = typeof cadenceToolDefinitions[number] & { execute: (input: never) => unknown };
-type ModelContext = { registerTool: (registration: Registration) => void | (() => void) | Promise<void | (() => void)> };
+type ModelContext = { registerTool: (registration: Registration, options?: { signal?: AbortSignal }) => void | Promise<void> };
 
 export async function registerCadenceTools(modelContext: ModelContext, services: ReturnTypeOfCadenceServices) {
   const handlers: Record<string, (input: Record<string, unknown>) => unknown> = {
@@ -62,22 +62,26 @@ export async function registerCadenceTools(modelContext: ModelContext, services:
     apply_workout_adjustment: (input) => services.applyWorkoutAdjustment(String(input.previewId), 'site_tool'),
     discard_workout_adjustment: (input) => services.discardWorkoutAdjustment(String(input.previewId), 'site_tool'),
   };
-  const unregister: Array<() => void> = [];
-  for (const definition of cadenceToolDefinitions) {
-    const execute = async (input: never) => {
-      try {
-        return await handlers[definition.name](input);
-      } catch (error) {
-        services.recordToolFailure(definition.name, error);
-        return { error: {
-          code: error instanceof WorkoutDecisionError ? error.code : 'tool_error',
-          message: error instanceof Error ? error.message : 'The site tool could not complete the request.',
-          recoverable: true,
-        } };
-      }
-    };
-    const cleanup = await modelContext.registerTool({ ...definition, execute });
-    if (typeof cleanup === 'function') unregister.push(cleanup);
+  const controller = new AbortController();
+  try {
+    for (const definition of cadenceToolDefinitions) {
+      const execute = async (input: never) => {
+        try {
+          return await handlers[definition.name](input);
+        } catch (error) {
+          services.recordToolFailure(definition.name, error);
+          return { error: {
+            code: error instanceof WorkoutDecisionError ? error.code : 'tool_error',
+            message: error instanceof Error ? error.message : 'The site tool could not complete the request.',
+            recoverable: true,
+          } };
+        }
+      };
+      await modelContext.registerTool({ ...definition, execute }, { signal: controller.signal });
+    }
+  } catch (error) {
+    controller.abort();
+    throw error;
   }
-  return () => unregister.forEach((cleanup) => cleanup());
+  return () => controller.abort();
 }

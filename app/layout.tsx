@@ -10,13 +10,11 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Cadence WebMCP — Collaborative Workout Decisions',
     description: 'A synthetic training-decision workspace where the athlete reviews the tradeoffs.',
-    images: [{ url: '/og.png', width: 1536, height: 1024, alt: 'Cadence cycling training dashboard' }],
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary',
     title: 'Cadence WebMCP — Collaborative Workout Decisions',
     description: 'A synthetic training-decision workspace where the athlete reviews the tradeoffs.',
-    images: ['/og.png'],
   },
 };
 

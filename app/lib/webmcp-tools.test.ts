@@ -23,16 +23,17 @@ test('preview schema exposes exact bounded inputs and rejects extras', () => {
 
 test('registration wires every tool and returns lifecycle cleanup', async () => {
   const registered: Array<{ name: string; execute: (input: never) => unknown }> = [];
-  let cleanupCount = 0;
+  const signals: AbortSignal[] = [];
   const services = {
     inspectTrainingContext: () => ({ contextVersion: 'v1' }), inspectActivity: () => ({}), previewWorkoutAdjustment: () => ({}),
     applyWorkoutAdjustment: () => ({}), discardWorkoutAdjustment: () => ({}), authorizeWorkoutAdjustment: () => ({}), recordToolFailure: () => '',
   } as never;
-  const cleanup = await registerCadenceTools({ registerTool(definition) { registered.push(definition); return () => { cleanupCount += 1; }; } }, services);
+  const cleanup = await registerCadenceTools({ registerTool(definition, options) { registered.push(definition); signals.push(options?.signal as AbortSignal); } }, services);
   assert.equal(registered.length, 5);
+  assert.ok(signals.every((signal) => signal === signals[0] && !signal.aborted));
   assert.deepEqual(await registered[0].execute({} as never), { contextVersion: 'v1' });
   cleanup();
-  assert.equal(cleanupCount, 5);
+  assert.ok(signals.every((signal) => signal.aborted));
 });
 
 test('lifecycle failures return a typed recoverable tool result', async () => {

@@ -6,7 +6,7 @@
 
 Cadence turns a static workout recommendation into a transparent, negotiated training decision. A browser agent works from structured training evidence, Cadence enforces bounded coaching rules, and the athlete controls the final prescription from the same visible interface.
 
-Workout Studio extends that decision into a visual composition workflow: an agent or athlete starts from an approved template, Cadence renders and calculates every block, and the exact reviewed revision must be validated and human-approved before it can be saved or exported.
+Workout Studio is the challenge edition's primary experience. An agent or athlete confirms the rider's goal, available time, indoor or outdoor environment, recent training level, and current FTP, starts from an approved template, and collaborates on a visibly rendered interval score. Cadence calculates and validates every block, and the exact reviewed revision must be human-approved before it can be exported.
 
 ## Demo audience
 
@@ -16,7 +16,30 @@ The public challenge edition uses a fictional rider and synthetic records. It is
 
 ## Primary scenario
 
-The synthetic rider starts with:
+The rider opens directly into Workout Studio. Cadence already provides synthetic readiness, training load, and a protected Saturday ride, while five current-session planning facts are made explicit:
+
+- goal;
+- available time;
+- recent training level;
+- current FTP;
+- indoor or outdoor execution.
+
+The user asks:
+
+> Create a 60-minute over-under workout around 95% FTP, keep the training load below 75, protect Saturday's ride, and give me a 10-minute cooldown. Ask for anything you still need, and let me review it before exporting it.
+
+Cadence and the agent complete this workflow:
+
+1. Inspect the bounded Studio context and identify missing rider inputs.
+2. Confirm goal, available time, ride environment, recent training, and current FTP, then visibly record them.
+3. Create and render a deterministic, structured draft from an approved template.
+4. Let the athlete directly edit a work block on the interval timeline.
+5. Show original-versus-current changes, live totals, constraint meters, guardrails, and a human-agent activity trace.
+6. Let the agent repair the exact current revision and validate it against Cadence-owned rules.
+7. Let the athlete approve the exact validated fingerprint.
+8. Export the reviewed version as readable JSON or an indoor `.zwo` workout.
+
+The secondary dashboard decision scenario starts with:
 
 - a 75-minute `3 × 12 minutes at sweet spot` workout;
 - moderate readiness and a recent aerobic ride;
@@ -25,7 +48,7 @@ The synthetic rider starts with:
 - an FTP and event goal;
 - one evidence-backed coaching memory.
 
-The user asks:
+The dashboard user asks:
 
 > I only have 45 minutes today and my legs feel heavy. Adjust today's workout without compromising Saturday's long ride.
 
@@ -63,7 +86,7 @@ It contains:
 The companion shared artifact is a revisioned **Workout Studio Draft**:
 
 ```text
-draft → validated → approved → saved/exported
+draft → validated → approved → exported
    ↑         │           │
    └── edit ─┴───────────┘
 ```
@@ -95,13 +118,16 @@ The ordinary UI exposes the same constraint form, preview, approval, rejection, 
 ## In scope
 
 - One fictional rider and deterministic synthetic activity history.
-- Today dashboard, weekly context, recent activities, coaching note, and coaching memory.
+- A standalone, full-width Workout Studio at the application root.
+- A comparison split-workspace route at `/studio-split`: configuration scrolls independently on the left while the complete `02 / The Score` workout, guardrails, and decision gate remain visible on the right; narrow screens stack the same content without losing functionality.
+- A visible WebMCP connection panel and tool inspector that distinguish native ChatGPT site-tool mode from the ordinary-browser demo bridge, enumerate the seven authoritative tool definitions, provide a copyable prompt and safe sample sequence, show recent activity, and explain the human-only release boundary.
+- A secondary training dashboard at `/dashboard` with weekly context, recent activities, coaching note, and coaching memory.
 - One protected upcoming ride.
 - A Workout Decision surface.
 - A dedicated full-width Workout Studio with approved over-under, sweet-spot, and endurance starting templates.
 - Direct block editing, live metrics, original-versus-current history, and FTP/readiness/time/load/cooldown/protected-ride guardrails.
-- Browser-local workout library persistence and approval-gated `.zwo` and readable JSON export.
-- Narrow Studio site tools for inspect, draft, structured block replacement, and exact-revision validation.
+- Browser-local draft persistence and approval-gated `.zwo` and readable JSON export.
+- Narrow Studio site tools for inspection, visible five-field rider-context confirmation, intent-driven proposal, structured block replacement, exact-revision evaluation, bounded repair, and validation.
 - Manual and WebMCP-driven preview and apply flows.
 - Resettable isolated demo persistence.
 - Visible site-tool activity.

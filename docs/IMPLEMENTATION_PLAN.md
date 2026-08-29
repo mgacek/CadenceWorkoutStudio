@@ -45,14 +45,17 @@ Complete phases in order. Each phase ends at a checkable gate; record the corres
 
 ## Phase 3B — Workout Studio
 
-1. Add a dedicated full-width Studio route before the decision surface.
+1. Make the dedicated full-width Studio the application root, with the training dashboard available at `/dashboard` and `/studio` retained as an alias.
 2. Render approved templates as an editable interval score with live duration, intensity factor, training load, and time-in-zone totals.
 3. Treat edits as revisioned state and show original-versus-current history.
-4. Validate FTP, readiness, time, load, cooldown, and protected-session boundaries.
-5. Require exact-revision human approval before browser-local save or `.zwo`/JSON export.
-6. Add focused domain, persistence, tool-contract, responsive, and interaction verification.
+4. Require visible confirmation of goal, available time, recent training, current FTP, and indoor/outdoor execution; validate those inputs with readiness, load, cooldown, and protected-session boundaries.
+5. Require exact-revision human approval before `.zwo`/JSON export.
+6. Show original-versus-current block highlights, constraint meters, an approval fingerprint, and a visible human-agent collaboration trace.
+7. Add focused domain, persistence, tool-contract, responsive, and interaction verification.
+8. Add intent-driven template selection, exact-revision evaluation, and bounded outcome-based repair with visible rationale and tradeoffs.
+9. Provide `/studio-split` as an alternate evaluation layout with an independently scrolling configuration rail, a persistent live score and decision pane, and a stacked small-screen fallback; keep it on the same Studio state and service layer.
 
-**Gate:** A person or site tool creates a bounded draft, the athlete edits a block, the exact current revision validates, human approval unlocks save/export, reload retains the local library, and narrow/mobile layouts remain usable.
+**Gate:** A person or site tool creates a bounded draft, the athlete edits a block, the exact current revision passes Cadence Check, human approval rechecks and locks it for export, reload retains the current draft, and narrow/mobile layouts remain usable.
 
 ## Phase 4 — WebMCP transport
 
@@ -62,6 +65,7 @@ Complete phases in order. Each phase ends at a checkable gate; record the corres
 4. Synchronize tool calls into React state and the visible activity log.
 5. Unregister or safely refresh registrations when page state or component lifecycle requires it.
 6. Add contract tests for tool names, descriptions, input schemas, side-effect descriptions, and output shapes.
+7. Expose the authoritative tool catalog in a visible inspector with runtime status, a safe local sample runner, recent provenance, and the human-only approval boundary; route native registration and local inspection through the same execution adapter.
 
 **Gate:** ChatGPT's in-app browser discovers the documented tools after a fresh reload; the primary prompt uses tools rather than DOM manipulation; each call produces the documented visible state; the non-WebMCP UI remains functional.
 

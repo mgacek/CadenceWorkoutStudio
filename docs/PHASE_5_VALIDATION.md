@@ -27,3 +27,7 @@ Validated in a fresh local in-app browser session:
 | Reload | Pass | Applied workout and decision persisted; browser console contained no errors. |
 
 Unit-level failure coverage verifies revise/replace, reject, stale preview, mismatch, expiry, reuse, and reset. Final public-URL verification is recorded after deployment.
+
+## Standalone Workout Studio verification
+
+The later standalone Studio expansion was validated locally with 31 passing tests, lint, and a production build exposing `/`, `/studio`, and `/dashboard`. The browser discovered seven Studio tools and completed context confirmation → intent proposal → athlete edit → exact-revision evaluation → bounded Cadence repair → validation. The visible selection rationale, rejected alternatives, evaluation, repair actions, collaboration trace, and human approval gate all matched tool output; the 390 px layout had no horizontal overflow.

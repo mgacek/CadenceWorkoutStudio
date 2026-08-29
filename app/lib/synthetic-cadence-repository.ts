@@ -39,7 +39,7 @@ export const canonicalSyntheticData: DashboardData = {
     protection_reason: 'Priority aerobic session for the fictional event build',
   }],
   workout_decision: null,
-  workout_studio: { draft: null, library: [] },
+  workout_studio: { draft: null, library: [], rideContext: { goal: 'ftp', rideEnvironment: null, recentTraining: 'low', availableMinutes: 60 } },
   activity_log: [],
   activities: [
     { id: 'synthetic-aerobic-ride', sport: 'cycling', title: 'Aerobic endurance', activity_date: '2026-08-25', duration_minutes: 92, training_load: 68, source: 'synthetic', distance_km: 49, avg_power: 181, normalized_power: 194, avg_heart_rate: 136, avg_cadence: 88, elevation_m: 410, calories: 860, notes: 'Smooth, fictional aerobic pacing.' },
@@ -86,8 +86,14 @@ function normalizeDashboardData(data: DashboardData): DashboardData {
   return {
     ...data,
     workout_studio: data.workout_studio && Array.isArray(data.workout_studio.library)
-      ? data.workout_studio
-      : { draft: null, library: [] },
+      ? { ...data.workout_studio, rideContext: {
+        goal: data.workout_studio.rideContext?.goal ?? 'ftp',
+        rideEnvironment: data.workout_studio.rideContext?.rideEnvironment ?? null,
+        recentTraining: data.workout_studio.rideContext?.recentTraining ?? 'low',
+        availableMinutes: data.workout_studio.rideContext?.availableMinutes ?? 60,
+        confirmedAt: data.workout_studio.rideContext?.confirmedAt,
+      } }
+      : { draft: null, library: [], rideContext: { goal: 'ftp', rideEnvironment: null, recentTraining: 'low', availableMinutes: 60 } },
   };
 }
 

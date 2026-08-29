@@ -1,5 +1,6 @@
-import Dashboard from './dashboard';
+import WorkoutStudio from './workout-studio';
+import './studio.css';
 
 export default function Home() {
-  return <Dashboard />;
+  return <WorkoutStudio variant="split" />;
 }

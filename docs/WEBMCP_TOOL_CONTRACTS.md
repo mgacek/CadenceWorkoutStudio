@@ -154,21 +154,29 @@ Keep `Reset synthetic demo` as an obvious human UI action rather than an agent t
 
 ## Workout Studio tools
 
-Workout Studio registers four additional tools from `/studio`. They create and validate a revisioned draft but deliberately do not expose approval, saving, or export to an agent. Those actions remain explicit human controls.
+Workout Studio registers seven tools from `/` (with `/studio` retained as an alias). They confirm current rider context, propose from training intent, edit, evaluate, repair, and validate a revisioned draft, but deliberately do not expose approval or export to an agent. Those actions remain explicit human controls.
 
 ### `inspect_workout_studio`
 
-Read FTP, readiness, the protected session, approved templates, editing boundaries, local-library count, and the exact current visible draft. **Side effects:** focuses the Studio and adds a visible site-tool activity entry; it does not modify the workout draft.
+Read the complete planning context (goal, available time, environment, recent training, and FTP), readiness, the protected session, approved templates, editing boundaries, local-library count, and the exact current visible draft. **Side effects:** focuses the Studio and adds a visible site-tool activity entry; it does not modify the workout draft.
 
 Input is an empty object. Set `annotations.readOnlyHint` to `true`.
 
-### `create_workout_draft`
+### `set_workout_context`
 
-Create and visibly render a deterministic draft from `over_under`, `sweet_spot`, or `endurance`.
+Visibly confirm the athlete's complete planning context before validation.
 
-Input includes the template identifier, optional name and intent, optional target FTP percentage from 60 through 105, and required constraints: available minutes, maximum training load, minimum cooldown minutes, and protected-session intent. Output includes the stable draft identifier, revision, source, exact blocks, live metrics, validation messages, constraints, and `visibleView: "workout_studio"`.
+Input requires `goal` (`endurance`, `ftp`, `vo2_max`, `recovery`, or `race_preparation`), integer `availableMinutes` from 20 through 240, `rideEnvironment` (`indoor` or `outdoor`), `recentTraining` (`low`, `medium`, or `hard`), and integer `ftpWatts` from 100 through 500. The operation atomically updates the synthetic profile and visible Studio planning context, adds an agent-provenance event, and invalidates validation or approval on an existing draft by incrementing its revision. Output includes every confirmed value, confirmation timestamp, context version, and exact current draft revision.
 
-This operation does not approve, save, or export the draft.
+This operation does not create, approve, or export a workout.
+
+### `propose_workout_from_intent`
+
+Ask Cadence to choose and visibly render a deterministic workout structure from `threshold_variability`, `sustained_power`, or `aerobic_endurance`.
+
+Input includes the training goal, optional name and descriptive intent, optional target FTP percentage from 60 through 105, and required constraints: available minutes, maximum training load, minimum cooldown minutes, and protected-session intent. Cadence selects an approved template, deterministically fits it to the constraints where possible, and returns the stable draft identifier, exact blocks, live metrics, selection rationale, rejected alternatives, fitting actions, and `visibleView: "workout_studio"`.
+
+This operation does not approve or export the draft.
 
 ### `replace_workout_blocks`
 
@@ -176,13 +184,25 @@ Replace the exact current block list using `draftId`, current `revision`, and on
 
 Cadence rejects stale revisions and values outside 1–60 minutes, 1–12 repetitions, or 40–125% FTP. A successful replacement increments the revision, visibly updates the score and metrics, records agent provenance, and clears prior validation and approval.
 
+### `evaluate_workout_draft`
+
+Read and visibly evaluate `draftId` and the exact current `revision`. Output includes blocking issues, warnings, original-versus-current changed blocks, protected-session impact, and bounded repair recommendations with their tradeoffs.
+
+Evaluation does not change workout blocks, validation state, approval, or export. It records an agent evaluation in the visible collaboration trace and attaches the exact-revision evaluation to the guardrail panel.
+
+### `revise_workout_draft`
+
+Ask Cadence to repair `draftId` and the exact current `revision` toward `fit_constraints`, `preserve_quality`, or `outdoor_ready`. Input also supplies one or more named priorities: preserve threshold time, preserve cooldown, protect the upcoming ride, or adapt outdoor execution.
+
+Cadence—not the agent—selects the concrete block changes. A successful repair returns the new revision, exact blocks and metrics, repair actions, and a fresh evaluation. It visibly records the repair, clears previous validation and approval, and never exports the workout.
+
 ### `validate_workout_draft`
 
-Validate `draftId` and the exact current `revision` against FTP, readiness, available time, load ceiling, cooldown requirement, and protected-ride boundary. Successful validation records the validated revision and visibly enables human approval. Stale revisions and drafts with errors return typed recoverable failures.
+Validate `draftId` and the exact current `revision` against confirmed FTP and ride environment, readiness, available time, load ceiling, cooldown requirement, and protected-ride boundary. Successful validation records the validated revision and visibly enables human approval. Missing context, stale revisions, and drafts with errors return typed recoverable failures.
 
 ### Human-only Studio actions
 
-`Approve exact revision`, `Save to library`, and the `.zwo` and JSON download controls are intentionally not site tools. Any later edit clears approval. Saving and exporting assert that the approved revision still equals the current revision.
+`Approve exact revision` and the `.zwo` and JSON download controls are intentionally not site tools. Manual approval rechecks a draft when needed, then locks its exact revision. Any later edit or rider-context change clears approval. Exporting asserts that the approved revision still equals the current revision. `.zwo` export is disabled for outdoor workouts because it is an indoor-trainer format.
 
 ## Registration shape
 

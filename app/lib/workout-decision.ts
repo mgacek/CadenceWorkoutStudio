@@ -15,7 +15,7 @@ export type RiderConstraints = {
 export type DecisionActivity = {
   id: string;
   actor: ActivityActor;
-  action: 'previewed' | 'authorized' | 'applied' | 'rejected' | 'inspected' | 'reset' | 'drafted' | 'edited' | 'validated' | 'saved' | 'exported';
+  action: 'previewed' | 'authorized' | 'applied' | 'rejected' | 'inspected' | 'reset' | 'drafted' | 'edited' | 'evaluated' | 'repaired' | 'validated' | 'saved' | 'exported' | 'context_updated';
   summary: string;
   outcome: 'success' | 'error';
   timestamp: string;

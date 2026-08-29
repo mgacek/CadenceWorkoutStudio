@@ -32,7 +32,7 @@ Run before Phase 1 edits on 2026-08-26:
 | Local ignored secret | `ios/CadenceHealthBridge/Secrets.xcconfig` containing a Sites access-token setting | Ignored working-tree file | Deleted without copying its value. It was not tracked by Git. |
 | Generated/local assets | `.DS_Store` and Xcode `xcuserdata` state containing a local username | iOS and API directories | Deleted from the copied working tree; none were tracked. |
 | Telemetry | No telemetry SDK, endpoint, or key was found | Repository-wide source and dependency scan | None to remove. |
-| Generated public assets | `public/favicon.svg`, `public/og.png` | `public/` | Retained; neither contains rider data or credentials. Social-preview replacement is deferred beyond Phase 1. |
+| Generated public assets | `public/favicon.svg`, `public/og.png` | `public/` | The favicon was retained. The unused social-preview image was removed before final submission. |
 
 The original D1 schema could store names, age, FTP, goals, activities, Wahoo token material and raw workout JSON, HealthKit device identity, HRV, and resting heart rate. No database export or local database file was found in the copied repository.
 

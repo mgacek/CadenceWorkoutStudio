@@ -11,7 +11,7 @@ declare global {
         inputSchema: Record<string, unknown>;
         annotations?: { readOnlyHint?: boolean };
         execute: (input: never) => unknown;
-      }) => void | (() => void) | Promise<void | (() => void)>;
+      }, options?: { signal?: AbortSignal }) => void | Promise<void>;
     };
   }
 }

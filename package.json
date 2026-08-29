@@ -10,9 +10,10 @@
     "build": "vinext build",
     "start": "vinext start",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
+    "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types app/lib/*.test.ts",
     "test:smoke": "npm run build && playwright test",
-    "check": "npm test && npm run lint && npm run build",
+    "check": "npm test && npm run lint && npm run typecheck && npm run build",
     "release:check": "node scripts/release-check.mjs"
   },
   "dependencies": {

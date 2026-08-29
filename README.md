@@ -36,6 +36,7 @@ Quality gates:
 ```bash
 npm test
 npm run lint
+npm run typecheck
 npm run build
 npx playwright install chromium
 npm run test:smoke

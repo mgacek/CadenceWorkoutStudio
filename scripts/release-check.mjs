@@ -28,6 +28,8 @@ const forbidden = [
   ['private database runtime reference', /DATABASE_URL|env\.DB|\.prepare\(/],
   ['network request in challenge runtime', /\bfetch\s*\(|XMLHttpRequest|WebSocket\s*\(/],
   ['original personal fixture', /\bMatt\b|mgacek/i],
+  ['legacy five-tool workflow', /inspect_training_context|inspect_activity|preview_workout_adjustment|apply_workout_adjustment|discard_workout_adjustment/],
+  ['removed dashboard route', /href=["']\/dashboard|app\/dashboard/],
 ];
 
 for (const path of runtimeFiles) {

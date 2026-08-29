@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { canonicalSyntheticData, createSyntheticCadenceRepository, SYNTHETIC_STORAGE_KEY } from './synthetic-cadence-repository.ts';
-import { summarizeWeek } from './training.ts';
 
 function memoryStorage() {
   const values = new Map<string, string>();
@@ -15,15 +14,16 @@ function memoryStorage() {
 test('canonical repository contains the complete fictional decision context', () => {
   const data = createSyntheticCadenceRepository().getDashboard();
   assert.equal(data.profile.name, 'Maya Chen');
-  assert.equal(data.today_workout.duration_minutes, 75);
   assert.equal(data.protected_sessions[0]?.day, 'Saturday');
-  assert.equal(summarizeWeek(data.activities, data.readiness.updated_at.slice(0, 10)).totalLoad, 160);
+  assert.equal(data.activities.length, 4);
 });
 
 test('browser-local mutations survive repository recreation and reset canonically', () => {
   const storage = memoryStorage();
   const first = createSyntheticCadenceRepository(storage);
-  first.updateProfile({ ...first.getDashboard().profile, name: 'Local demo edit' });
+  const edited = first.getDashboard();
+  edited.profile.name = 'Local demo edit';
+  first.saveDashboard(edited);
 
   const reloaded = createSyntheticCadenceRepository(storage);
   assert.equal(reloaded.getDashboard().profile.name, 'Local demo edit');
@@ -34,7 +34,9 @@ test('browser-local mutations survive repository recreation and reset canonicall
 test('separate browser stores cannot overwrite one another', () => {
   const visitorA = createSyntheticCadenceRepository(memoryStorage());
   const visitorB = createSyntheticCadenceRepository(memoryStorage());
-  visitorA.updateProfile({ ...visitorA.getDashboard().profile, name: 'Visitor A' });
+  const edited = visitorA.getDashboard();
+  edited.profile.name = 'Visitor A';
+  visitorA.saveDashboard(edited);
   assert.equal(visitorB.getDashboard().profile.name, 'Maya Chen');
 });
 

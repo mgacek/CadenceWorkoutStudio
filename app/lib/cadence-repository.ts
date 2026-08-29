@@ -74,18 +74,12 @@ export type DashboardData = {
   memories: { id: string; insight: string; confidence: number; evidence_count: number }[];
   today_workout: WorkoutSummary;
   protected_sessions: ProtectedSession[];
-  workout_decision: import('./workout-decision').WorkoutDecision | null;
   workout_studio: import('./workout-studio').WorkoutStudioState;
-  activity_log: import('./workout-decision').DecisionActivity[];
+  activity_log: import('./activity-log').StudioActivity[];
 };
-
-export type NewActivity = Omit<Activity, 'id' | 'source' | 'normalized_power' | 'avg_heart_rate' | 'avg_cadence' | 'elevation_m' | 'calories'>;
 
 export interface CadenceRepository {
   getDashboard(): DashboardData;
-  updateProfile(profile: RiderProfile): DashboardData;
-  addActivity(activity: NewActivity): DashboardData;
-  saveFeedback(analysisId: string, feedback: 'yes' | 'not-yet'): DashboardData;
   saveDashboard(data: DashboardData): DashboardData;
   reset(): DashboardData;
 }

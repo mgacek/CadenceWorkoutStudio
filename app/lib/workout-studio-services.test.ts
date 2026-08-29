@@ -85,6 +85,33 @@ test('complete rider context persists the goal, time, environment, recent traini
   assert.throws(() => services.setRiderContext({ goal: 'ftp', availableMinutes: 10, rideEnvironment: 'indoor', recentTraining: 'low', ftpWatts: 275 }), (error: unknown) => error instanceof WorkoutStudioError && error.code === 'invalid_draft');
 });
 
+test('changing rider availability updates the existing draft constraint before validation', () => {
+  const repository = createSyntheticCadenceRepository(storage());
+  const services = createWorkoutStudioServices(repository, {}, { id: () => 'fixed' });
+  services.setRiderContext({ goal: 'ftp', availableMinutes: 60, rideEnvironment: 'indoor', recentTraining: 'low', ftpWatts: 275 });
+  const draft = services.createDraft(input);
+
+  services.setRiderContext({ goal: 'ftp', availableMinutes: 30, rideEnvironment: 'indoor', recentTraining: 'low', ftpWatts: 275 });
+
+  const updated = repository.getDashboard().workout_studio.draft!;
+  assert.equal(updated.revision, draft.revision + 1);
+  assert.equal(updated.constraints.availableMinutes, 30);
+  assert.ok(updated.validation.some((message) => message.code === 'available_time'));
+});
+
+test('block replacement rejects invalid values without persisting a new revision', () => {
+  const repository = createSyntheticCadenceRepository(storage());
+  const services = createWorkoutStudioServices(repository, {}, { id: () => 'fixed' });
+  services.setWorkoutContext({ ftpWatts: 268, rideEnvironment: 'indoor' });
+  const draft = services.createDraft(input);
+
+  assert.throws(
+    () => services.replaceBlocks(draft.draftId, draft.revision, draft.blocks.map((block) => ({ ...block, durationMinutes: 61 }))),
+    (error: unknown) => error instanceof WorkoutStudioError && error.code === 'invalid_draft',
+  );
+  assert.equal(repository.getDashboard().workout_studio.draft?.revision, draft.revision);
+});
+
 test('Studio inspection returns the complete planning context for an agent', () => {
   const repository = createSyntheticCadenceRepository(storage());
   const services = createWorkoutStudioServices(repository);

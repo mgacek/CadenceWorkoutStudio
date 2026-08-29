@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 type ToolName =
+  | 'inspect_workout_studio'
   | 'set_workout_context'
   | 'propose_workout_from_intent'
   | 'replace_workout_blocks'
@@ -22,6 +23,9 @@ test('canonical workout workflow persists the exact human-approved revision', as
   await page.goto('/');
   await page.getByRole('button', { name: /^reset$/i }).click();
   await expect(page.getByText('SYNTHETIC DEMO', { exact: true })).toBeVisible();
+
+  const inspected = await invokeTool<{ currentDraft: unknown }>(page, 'inspect_workout_studio', {});
+  expect(inspected.currentDraft).toBeNull();
 
   await invokeTool(page, 'set_workout_context', {
     goal: 'ftp',
@@ -67,8 +71,41 @@ test('canonical workout workflow persists the exact human-approved revision', as
   const approvedFingerprint = await page.locator('.split-decision code').textContent();
   expect(approvedFingerprint).toContain('60 MIN');
 
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /json/i }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('production-smoke-over-unders.json');
+  await expect(page.locator('.split-trace > div:not(.split-section-heading)')).toHaveCount(9);
+
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Production Smoke Over-Unders' })).toBeVisible();
   await expect(page.getByText(/approved · export ready/i)).toBeVisible();
   await expect(page.locator('.split-decision code')).toHaveText(approvedFingerprint ?? '');
+});
+
+test('ordinary UI validates, approves, exports, and reloads without WebMCP', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /^reset$/i }).click();
+  await page.getByRole('button', { name: /^FTP/i }).click();
+  await expect(page.getByRole('heading', { name: 'North Ridge Over-Unders' })).toBeVisible();
+
+  await page.getByRole('button', { name: /validate exact revision/i }).click();
+  await expect(page.getByText(/checked .* awaiting you/i)).toBeVisible();
+  await page.getByRole('button', { name: /approve exact revision/i }).click();
+  await expect(page.getByText(/approved · export ready/i)).toBeVisible();
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /json/i }).click();
+  expect((await downloadPromise).suggestedFilename()).toBe('north-ridge-over-unders.json');
+
+  await page.reload();
+  await expect(page.getByText(/approved · export ready/i)).toBeVisible();
+});
+
+test('Split Studio remains usable without horizontal overflow at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Shape the effort.' })).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

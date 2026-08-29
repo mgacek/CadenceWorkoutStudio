@@ -31,6 +31,18 @@ test('time, load, cooldown, and protected-ride errors prevent validation', () =>
   assert.throws(() => markDraftValidated(edited, 2, context), (error: unknown) => error instanceof WorkoutStudioError && error.code === 'validation_required');
 });
 
+test('draft creation rejects constraints and intent outside the public tool contract', () => {
+  const input = { templateId: 'over_under' as const, constraints, source: 'site_tool' as const };
+  assert.throws(
+    () => createWorkoutDraft({ ...input, constraints: { ...input.constraints, availableMinutes: 10 } }, context),
+    (error: unknown) => error instanceof WorkoutStudioError && error.code === 'invalid_draft',
+  );
+  assert.throws(
+    () => createWorkoutDraft({ ...input, targetFtpPercent: 130 }, context),
+    (error: unknown) => error instanceof WorkoutStudioError && error.code === 'invalid_draft',
+  );
+});
+
 test('save/export serializers require the approved unchanged revision', () => {
   const created = createWorkoutDraft({ templateId: 'over_under', constraints, source: 'site_tool' }, context, { id: () => 'four' });
   assert.throws(() => serializeWorkoutZwo(created), (error: unknown) => error instanceof WorkoutStudioError && error.code === 'approval_required');

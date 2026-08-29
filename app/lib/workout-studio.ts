@@ -148,6 +148,26 @@ const block = (id: string, type: WorkoutBlockType, label: string, durationMinute
   id, type, label, durationMinutes, repetitions, targetFtpPercent, ...(endFtpPercent === undefined ? {} : { endFtpPercent }),
 });
 
+export function assertWorkoutBlocks(blocks: WorkoutBlock[]) {
+  if (!Array.isArray(blocks) || blocks.length < 1 || blocks.length > 20 || blocks.some((item) => (
+    !item || typeof item !== 'object'
+    || typeof item.id !== 'string' || item.id.trim().length === 0
+    || !['warmup', 'work', 'recovery', 'cooldown'].includes(item.type)
+    || typeof item.label !== 'string' || item.label.trim().length === 0 || item.label.length > 80
+    || !Number.isFinite(item.durationMinutes) || item.durationMinutes < 1 || item.durationMinutes > 60
+    || !Number.isInteger(item.repetitions) || item.repetitions < 1 || item.repetitions > 12
+    || !Number.isFinite(item.targetFtpPercent) || item.targetFtpPercent < 40 || item.targetFtpPercent > 125
+    || (item.endFtpPercent !== undefined && (!Number.isFinite(item.endFtpPercent) || item.endFtpPercent < 40 || item.endFtpPercent > 125))
+  ))) throw new WorkoutStudioError('invalid_draft');
+}
+
+export function assertStudioConstraints(constraints: StudioConstraints) {
+  if (!Number.isInteger(constraints.availableMinutes) || constraints.availableMinutes < 20 || constraints.availableMinutes > 240
+    || !Number.isInteger(constraints.maxTrainingLoad) || constraints.maxTrainingLoad < 10 || constraints.maxTrainingLoad > 200
+    || !Number.isInteger(constraints.cooldownMinutes) || constraints.cooldownMinutes < 5 || constraints.cooldownMinutes > 30
+    || typeof constraints.preserveProtectedSession !== 'boolean') throw new WorkoutStudioError('invalid_draft');
+}
+
 export function createTemplateBlocks(templateId: WorkoutTemplateId, targetFtpPercent = 95, cooldownMinutes = 10): WorkoutBlock[] {
   if (!WORKOUT_TEMPLATE_IDS.includes(templateId)) throw new WorkoutStudioError('invalid_draft');
   if (templateId === 'over_under') return [
@@ -218,6 +238,10 @@ export function createWorkoutDraft(input: {
   constraints: StudioConstraints;
   source: 'human' | 'site_tool';
 }, context: StudioContext, options: { now?: Date; id?: () => string } = {}): WorkoutStudioDraft {
+  assertStudioConstraints(input.constraints);
+  if (input.targetFtpPercent !== undefined && (!Number.isInteger(input.targetFtpPercent) || input.targetFtpPercent < 60 || input.targetFtpPercent > 105)) throw new WorkoutStudioError('invalid_draft');
+  if (input.name !== undefined && (!input.name.trim() || input.name.length > 100)) throw new WorkoutStudioError('invalid_draft');
+  if (input.intent !== undefined && (!input.intent.trim() || input.intent.length > 300)) throw new WorkoutStudioError('invalid_draft');
   const now = options.now ?? new Date();
   const id = options.id ?? (() => crypto.randomUUID());
   const blocks = createTemplateBlocks(input.templateId, input.targetFtpPercent, input.constraints.cooldownMinutes);
@@ -387,7 +411,10 @@ export function repairWorkoutDraft(draft: WorkoutStudioDraft, expectedRevision: 
   priorities: RepairPriority[];
 }, now = new Date()) {
   if (draft.revision !== expectedRevision) throw new WorkoutStudioError('revision_mismatch');
-  if (!input.priorities.every((priority) => REPAIR_PRIORITIES.includes(priority))) throw new WorkoutStudioError('invalid_draft');
+  if (!['fit_constraints', 'preserve_quality', 'outdoor_ready'].includes(input.objective)
+    || input.priorities.length < 1 || input.priorities.length > 4
+    || new Set(input.priorities).size !== input.priorities.length
+    || !input.priorities.every((priority) => REPAIR_PRIORITIES.includes(priority))) throw new WorkoutStudioError('invalid_draft');
   const priorities = input.objective === 'outdoor_ready' && !input.priorities.includes('outdoor_execution') ? [...input.priorities, 'outdoor_execution' as const] : input.priorities;
   const repaired = repairBlocksToConstraints(draft.blocks, draft.constraints, context, priorities);
   if (!repaired.actions.length) return { draft: structuredClone(draft), actions: ['No block changes were needed; the current revision already fits the requested objective.'] };
@@ -398,6 +425,7 @@ export function repairWorkoutDraft(draft: WorkoutStudioDraft, expectedRevision: 
 }
 
 export function updateWorkoutDraft(draft: WorkoutStudioDraft, blocks: WorkoutBlock[], context: StudioContext, source: 'manual_edit' | 'agent_edit' = 'manual_edit', now = new Date()): WorkoutStudioDraft {
+  assertWorkoutBlocks(blocks);
   const updated: WorkoutStudioDraft = {
     ...structuredClone(draft),
     status: 'draft', revision: draft.revision + 1, updatedAt: now.toISOString(), blocks: structuredClone(blocks),

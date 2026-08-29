@@ -4,7 +4,7 @@ Cadence is a shared workout-composition workspace where an agent and rider shape
 
 This public challenge edition contains only synthetic data. It is a training-planning demonstration—not medical advice, injury guidance, or a physiological diagnostic product. It needs no account, credential, private database, Wahoo connection, or HealthKit access.
 
-Live application: [cadence-webmcp-challenge.mattgacek598.chatgpt.site](https://cadence-webmcp-challenge.mattgacek598.chatgpt.site)
+Live application: [cadence-workout-studio.mattgacek598.chatgpt.site](https://cadence-workout-studio.mattgacek598.chatgpt.site)
 
 ## Demonstration
 
@@ -47,7 +47,7 @@ npm start
 
 ## Workout Studio model
 
-The shared artifact moves through `draft → validated → approved → exported`. The manual approval action rechecks a valid draft before locking it; an agent may also validate the exact revision first. Any rider-context or interval edit creates a new revision and clears prior validation and approval. Cadence, not the agent, owns approved templates, time bounds, FTP-relative power ranges, load limits, cooldown rules, and the protected-session boundary.
+The shared artifact moves through `draft → validated → approved → exported`. Validation and approval are separate actions: Cadence checks the exact revision first, then only the rider can approve it. Any rider-context or interval edit creates a new revision and clears prior validation and approval. Cadence, not the agent, owns approved templates, time bounds, FTP-relative power ranges, load limits, cooldown rules, and the protected-session boundary.
 
 State is browser-local and isolated per visitor. The app has no account or private backend dependency.
 

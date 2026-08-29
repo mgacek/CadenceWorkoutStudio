@@ -6,15 +6,15 @@ The agent inspects the visible synthetic Studio, confirms the complete rider con
 
 ## Automated gates
 
-- `npm test`: 37 passing tests covering synthetic isolation, templates and calculations, input bounds, revision changes, stale revision rejection, context invalidation, evaluation and repair, validation, approval/export gates, persistence, reset, tool schemas, and registration cleanup.
+- `npm test`: 25 passing tests covering synthetic isolation, templates and calculations, input bounds, revision changes, stale revision rejection, context invalidation, evaluation and repair, validation, approval/export gates, persistence, reset, tool schemas, and registration cleanup.
 - `npm run lint`: passes.
 - `npm run build`: passes and exposes `/` plus the `/studio-split` alias.
 - `npm run release:check`: passes its runtime scan for removed integrations, private data access, network requests, and legacy personal fixtures.
-- Production browser automation completes the canonical context → proposal → athlete edit → evaluation → repair → validation flow and verifies the visible state transitions.
+- Three production browser tests complete the canonical tool-assisted flow, the ordinary manual validation → approval → export flow, persistence after reload, and the 390 px responsive layout.
 
 ## Public browser evidence
 
-Validated against `https://cadence-webmcp-challenge.mattgacek598.chatgpt.site` in a fresh ChatGPT in-app browser session:
+Validated against `https://cadence-workout-studio.mattgacek598.chatgpt.site` in a fresh ChatGPT in-app browser session:
 
 | Boundary | Result | Evidence |
 | --- | --- | --- |

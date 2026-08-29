@@ -1,5 +1,5 @@
 import type { CadenceRepository, DashboardData } from './cadence-repository';
-import { activity, type ActivityActor } from './workout-decision.ts';
+import { studioActivity, type ActivityActor } from './activity-log.ts';
 import {
   approveWorkoutDraft,
   assertApprovedDraft,
@@ -84,8 +84,8 @@ export function createWorkoutStudioServices(
     ui.changed?.(saved);
     return saved;
   };
-  const log = (data: DashboardData, actor: ActivityActor, action: Parameters<typeof activity>[1], summary: string, outcome: 'success' | 'error' = 'success') => {
-    data.activity_log.unshift(activity(actor, action, summary, now(), outcome));
+  const log = (data: DashboardData, actor: ActivityActor, action: Parameters<typeof studioActivity>[1], summary: string, outcome: 'success' | 'error' = 'success') => {
+    data.activity_log.unshift(studioActivity(actor, action, summary, now(), outcome));
   };
   const current = (data: DashboardData, draftId?: string) => {
     const draft = data.workout_studio.draft;
@@ -153,7 +153,11 @@ export function createWorkoutStudioServices(
         confirmedAt,
       };
       if (data.workout_studio.draft) {
-        data.workout_studio.draft = updateWorkoutDraft(data.workout_studio.draft, data.workout_studio.draft.blocks, studioContext(data), actor === 'site_tool' ? 'agent_edit' : 'manual_edit', now());
+        const draftWithCurrentAvailability = {
+          ...data.workout_studio.draft,
+          constraints: { ...data.workout_studio.draft.constraints, availableMinutes: input.availableMinutes },
+        };
+        data.workout_studio.draft = updateWorkoutDraft(draftWithCurrentAvailability, draftWithCurrentAvailability.blocks, studioContext(data), actor === 'site_tool' ? 'agent_edit' : 'manual_edit', now());
       }
       bumpContextVersion(data);
       log(data, actor, 'context_updated', `Set ${input.goal.replaceAll('_', ' ')} goal · ${input.availableMinutes} min · ${input.rideEnvironment} · ${input.recentTraining} recent training · ${input.ftpWatts} W FTP`);

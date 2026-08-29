@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { DecisionActivity } from './lib/workout-decision';
+import type { StudioActivity } from './lib/activity-log';
 import { workoutStudioToolDefinitions } from './lib/workout-studio-webmcp';
 
 const sampleCode = `await window.__cadenceWebMCP.invoke(
@@ -40,7 +40,7 @@ export default function WorkoutStudioWebMcpInspector({
 }: {
   open: boolean;
   mode: 'checking' | 'connected' | 'manual' | 'error';
-  events: DecisionActivity[];
+  events: StudioActivity[];
   runningSample: boolean;
   onClose: () => void;
   onCopyPrompt: () => void;
@@ -101,7 +101,7 @@ export default function WorkoutStudioWebMcpInspector({
         <aside className="webmcp-inspector-rail">
           <section><span>TRY A PAGE TOOL</span><pre><code>{sampleCode}</code></pre><div className="inspector-actions"><button type="button" onClick={onCopyPrompt}>COPY CHATGPT PROMPT</button><button className="run-sample" type="button" onClick={onRunSample} disabled={runningSample}>{runningSample ? 'RUNNING…' : 'RUN SAFE SAMPLE'}</button></div><small>The sample confirms 286 W indoor context, constructs a bounded draft, and evaluates it. It never approves or exports.</small></section>
           <section className="inspector-boundary"><span>HUMAN DECISION GATE</span><b>Agents can shape the workout.<br/>Only you can release it.</b><p>Approval is bound to the exact visible revision. Any subsequent edit clears it.</p></section>
-          <section className="inspector-activity"><span>RECENT ACTIVITY</span>{events.length ? events.slice(0, 5).map((event) => <div key={event.id}><i className={event.actor}>{event.actor === 'site_tool' ? 'A' : 'H'}</i><p><b>{event.action.replaceAll('_', ' ')}</b>{event.summary}</p><small>{event.outcome}</small></div>) : <p className="inspector-empty">Run the sample or ask ChatGPT to inspect the Studio.</p>}</section>
+          <section className="inspector-activity"><span>COMPLETE ACTIVITY</span>{events.length ? events.map((event) => <div key={event.id}><i className={event.actor}>{event.actor === 'site_tool' ? 'A' : 'H'}</i><p><b>{event.action.replaceAll('_', ' ')}</b>{event.summary}</p><small>{event.outcome}</small></div>) : <p className="inspector-empty">Run the sample or ask ChatGPT to inspect the Studio.</p>}</section>
         </aside>
       </div>
     </section>

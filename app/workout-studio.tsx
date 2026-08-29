@@ -39,9 +39,7 @@ const splitRecommendation = (goal: RiderGoal, recentTraining: RecentTrainingLeve
 const defaultConstraints: StudioConstraints = { availableMinutes: 60, maxTrainingLoad: 75, cooldownMinutes: 10, preserveProtectedSession: true };
 const demoPrompt = 'Ask me for my current FTP and whether I’m riding indoors or outdoors. Then design a 60-minute workout for threshold variability around 95% FTP, keep the training load below 75, protect Saturday’s ride, and include a 10-minute cooldown. Let me edit it, evaluate my changes, and repair any constraint conflicts before I approve it.';
 const tone = (type: WorkoutBlock['type']) => ({ warmup: 'amber', work: 'acid', recovery: 'blue', cooldown: 'mint' }[type]);
-const formatDate = (value: string) => new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-
-export default function WorkoutStudio({ variant = 'editorial' }: { variant?: 'editorial' | 'split' }) {
+export default function WorkoutStudio() {
   const [data, setData] = useState<DashboardData>(canonicalSyntheticData);
   const [templateId, setTemplateId] = useState<WorkoutTemplateId>('over_under');
   const [name, setName] = useState('North Ridge Over-Unders');
@@ -63,17 +61,15 @@ export default function WorkoutStudio({ variant = 'editorial' }: { variant?: 'ed
     setData(next);
     setFtpWatts(next.profile.ftp);
     setRideEnvironment(next.workout_studio.rideContext.rideEnvironment ?? 'indoor');
-    if (variant === 'split') {
-      setSplitGoal(next.workout_studio.rideContext.goal);
-      setRecentTraining(next.workout_studio.rideContext.recentTraining);
-      setConstraints((current) => ({ ...current, availableMinutes: next.workout_studio.rideContext.availableMinutes }));
-      if (next.workout_studio.draft) {
-        setTemplateId(next.workout_studio.draft.templateId);
-        setName(next.workout_studio.draft.name);
-        setTargetFtpPercent(next.workout_studio.draft.blocks.find((block) => block.type === 'work')?.targetFtpPercent ?? 95);
-      }
+    setSplitGoal(next.workout_studio.rideContext.goal);
+    setRecentTraining(next.workout_studio.rideContext.recentTraining);
+    setConstraints((current) => ({ ...current, availableMinutes: next.workout_studio.rideContext.availableMinutes }));
+    if (next.workout_studio.draft) {
+      setTemplateId(next.workout_studio.draft.templateId);
+      setName(next.workout_studio.draft.name);
+      setTargetFtpPercent(next.workout_studio.draft.blocks.find((block) => block.type === 'work')?.targetFtpPercent ?? 95);
     }
-  }, [variant]);
+  }, []);
   const services = useCallback(() => createWorkoutStudioServices(createBrowserCadenceRepository(), {
     changed: applyDashboard,
     showStudio: () => window.setTimeout(() => studioRef.current?.focus(), 0),
@@ -163,7 +159,6 @@ export default function WorkoutStudio({ variant = 'editorial' }: { variant?: 'ed
     }
   };
   const run = (operation: () => void, message: string) => { setError(''); try { operation(); announce(message); } catch (caught) { setError(caught instanceof Error ? caught.message : 'The workout could not be updated.'); } };
-  const confirmContext = () => run(() => { services().setWorkoutContext({ ftpWatts, rideEnvironment }); }, `Ride context confirmed · ${ftpWatts} W · ${rideEnvironment}`);
   const recommendSplitDraft = (nextGoal: RiderGoal, nextRecentTraining: RecentTrainingLevel, nextFtpWatts: number, nextRideEnvironment: 'indoor' | 'outdoor', nextConstraints: StudioConstraints) => {
     setSplitGoal(nextGoal);
     setRecentTraining(nextRecentTraining);
@@ -207,16 +202,16 @@ export default function WorkoutStudio({ variant = 'editorial' }: { variant?: 'ed
     if (!draft || !name.trim() || draft.name === name.trim()) return;
     run(() => { services().renameDraft(draft.draftId, draft.revision, name); }, 'Workout name updated');
   };
-  const createDraft = () => run(() => { services().createDraft({ templateId, name, intent, targetFtpPercent, constraints }); }, 'Draft created and rendered');
   const editBlock = (blockId: string, field: 'durationMinutes' | 'repetitions' | 'targetFtpPercent', value: number) => {
     if (!draft) return;
     run(() => services().replaceBlocks(draft.draftId, draft.revision, draft.blocks.map((block) => block.id === blockId ? { ...block, [field]: value } : block)), `Revision ${draft.revision + 1} created`);
   };
+  const validate = () => draft && run(() => {
+    services().validateDraft(draft.draftId, draft.revision);
+  }, `Revision ${draft.revision} validated for review`);
   const approve = () => draft && run(() => {
-    const studioServices = services();
-    if (draft.status === 'draft') studioServices.validateDraft(draft.draftId, draft.revision);
-    studioServices.approveDraft(draft.draftId, draft.revision);
-  }, `Revision ${draft.revision} checked and approved`);
+    services().approveDraft(draft.draftId, draft.revision);
+  }, `Revision ${draft.revision} approved`);
   const download = (format: 'zwo' | 'json') => {
     if (!draft) return;
     run(() => {
@@ -232,7 +227,7 @@ export default function WorkoutStudio({ variant = 'editorial' }: { variant?: 'ed
   const errors = draft?.validation.filter((item) => item.severity === 'error') ?? [];
   const warnings = draft?.validation.filter((item) => item.severity === 'warning') ?? [];
   const durationOverage = draft ? Math.max(0, draft.metrics.durationMinutes - draft.constraints.availableMinutes) : 0;
-  const showSplitRepairChooser = variant === 'split' && Boolean(draft && durationOverage > 0 && errors.some((item) => item.code === 'available_time'));
+  const showSplitRepairChooser = Boolean(draft && durationOverage > 0 && errors.some((item) => item.code === 'available_time'));
   const primaryRepairBlock = draft?.blocks.find((block) => block.type === 'recovery' && (block.repetitions > 1 || block.durationMinutes > 1))
     ?? draft?.blocks.find((block) => block.type === 'warmup' && block.durationMinutes > 5)
     ?? draft?.blocks.filter((block) => block.type === 'work').sort((left, right) => left.targetFtpPercent - right.targetFtpPercent)[0];
@@ -260,16 +255,16 @@ export default function WorkoutStudio({ variant = 'editorial' }: { variant?: 'ed
       services().replaceBlocks(draft.draftId, draft.revision, draft.blocks.map((block) => block.id === alternateRepairBlock.id ? { ...block, durationMinutes: alternateRepairDuration } : block));
     }, `Kept the warmup and shortened ${alternateRepairBlock.label.toLowerCase()}`);
   };
-  const splitDecisionCopy = !draft ? 'Configure your workout to begin' : draft.status === 'approved' ? `Approved R${String(draft.revision).padStart(2, '0')} · revision locked` : draft.status === 'validated' ? `Checked R${String(draft.revision).padStart(2, '0')} · awaiting you` : errors.length ? `Draft R${String(draft.revision).padStart(2, '0')} · needs revision` : `Draft R${String(draft.revision).padStart(2, '0')} · ready for approval`;
-  const splitDecisionDetail = !draft ? 'Choose a training goal to create a bounded first revision.' : draft.status === 'approved' ? 'Export only this exact approved fingerprint.' : draft.status === 'validated' ? 'Cadence has checked this exact revision. Approval remains a human action.' : errors.length ? 'Resolve the blocking Cadence Checks before approval.' : 'Cadence Check is clear. Approval rechecks and locks this exact revision.';
-  const statusCopy = !draft ? 'NO DRAFT' : draft.status === 'approved' ? 'APPROVED · EXPORT READY' : draft.status === 'validated' ? 'CHECKED · AWAITING APPROVAL' : errors.length ? 'DRAFT · NEEDS REVISION' : 'DRAFT · READY FOR APPROVAL';
+  const splitDecisionCopy = !draft ? 'Configure your workout to begin' : draft.status === 'approved' ? `Approved R${String(draft.revision).padStart(2, '0')} · revision locked` : draft.status === 'validated' ? `Checked R${String(draft.revision).padStart(2, '0')} · awaiting you` : errors.length ? `Draft R${String(draft.revision).padStart(2, '0')} · needs revision` : `Draft R${String(draft.revision).padStart(2, '0')} · ready for validation`;
+  const splitDecisionDetail = !draft ? 'Choose a training goal to create a bounded first revision.' : draft.status === 'approved' ? 'Export only this exact approved fingerprint.' : draft.status === 'validated' ? 'Cadence has checked this exact revision. Approval remains a human action.' : errors.length ? 'Resolve the blocking Cadence Checks before validation.' : 'Validate the exact revision, then approve it as the athlete.';
+  const statusCopy = !draft ? 'NO DRAFT' : draft.status === 'approved' ? 'APPROVED · EXPORT READY' : draft.status === 'validated' ? 'CHECKED · AWAITING APPROVAL' : errors.length ? 'DRAFT · NEEDS REVISION' : 'DRAFT · READY FOR VALIDATION';
   const metricCards = useMemo(() => draft ? [
     { label: 'DURATION', value: `${draft.metrics.durationMinutes}`, unit: 'MIN', ceiling: draft.constraints.availableMinutes },
     { label: 'INTENSITY', value: draft.metrics.intensityFactor.toFixed(2), unit: 'IF' },
     { label: 'TRAINING LOAD', value: `${draft.metrics.trainingLoad}`, unit: 'TSS', ceiling: draft.constraints.maxTrainingLoad },
     { label: 'THRESHOLD TIME', value: `${draft.metrics.timeInZoneMinutes.threshold}`, unit: 'MIN' },
   ] : [], [draft]);
-  const collaborationEvents = data.activity_log.filter((event) => ['context_updated', 'drafted', 'edited', 'evaluated', 'repaired', 'validated', 'authorized', 'saved', 'exported'].includes(event.action)).slice(0, 7);
+  const collaborationEvents = data.activity_log;
   const recommendedSplitTemplate = splitRecommendation(splitGoal, recentTraining).templateId;
   const latestAgentEvent = collaborationEvents.find((event) => event.actor === 'site_tool');
   const currentEvaluation = draft && draft.latestEvaluation?.revision === draft.revision ? draft.latestEvaluation : undefined;
@@ -292,7 +287,7 @@ export default function WorkoutStudio({ variant = 'editorial' }: { variant?: 'ed
   }) ?? [];
   const inspector = <WorkoutStudioWebMcpInspector open={inspectorOpen} mode={siteToolMode} events={data.activity_log} runningSample={sampleRunning} onClose={closeInspector} onCopyPrompt={copyDemoPrompt} onRunSample={runSampleToolSequence}/>;
 
-  if (variant === 'split') return <main className="split-studio-shell">
+  return <main className="split-studio-shell">
     <header className="split-topbar">
       <a className="studio-brand" href="/"><span>C</span> CADENCE | WORKOUT STUDIO</a>
       <div className="studio-topbar-actions">
@@ -317,7 +312,7 @@ export default function WorkoutStudio({ variant = 'editorial' }: { variant?: 'ed
 
         {draft && <section className={`split-config-section split-blocks ${draft.customMode ? 'custom' : ''}`}><div className="split-section-heading"><div><b>INTERVAL EDITOR</b><p>{draft.customMode ? 'Custom mode · edit, add, or remove bounded intervals.' : 'Every edit creates a revision and updates the right pane.'}</p></div>{draft.customMode && <button type="button" className="split-add-block" onClick={addSplitBlock}>ADD INTERVAL +</button>}</div>{draft.blocks.map((block, index) => <div className={`split-block-row ${blockDiff(block) ? 'changed' : ''}`} key={block.id}><div><i className={tone(block.type)} /><small>{String(index + 1).padStart(2, '0')}</small><b>{block.label}</b>{blockDiff(block) && <em>{blockDiff(block)}</em>}</div><label><input aria-label={`Split ${block.label} duration`} type="number" min="1" max="60" value={block.durationMinutes} onChange={(event) => editBlock(block.id, 'durationMinutes', Number(event.target.value))}/><span>MIN</span></label><label><input aria-label={`Split ${block.label} repetitions`} type="number" min="1" max="12" value={block.repetitions} onChange={(event) => editBlock(block.id, 'repetitions', Number(event.target.value))}/><span>×</span></label><label><input aria-label={`Split ${block.label} FTP percentage`} type="number" min="40" max="125" value={block.targetFtpPercent} onChange={(event) => editBlock(block.id, 'targetFtpPercent', Number(event.target.value))}/><span>%</span></label>{draft.customMode && <button type="button" className="split-remove-block" disabled={draft.blocks.length <= 1} onClick={() => removeSplitBlock(block.id)} aria-label={`Remove ${block.label}`}>×</button>}</div>)}</section>}
 
-        <section className="split-config-section split-trace"><div className="split-section-heading"><div><b>HUMAN + AGENT TRACE</b><p>Recent authorship on this shared workout.</p></div></div>{collaborationEvents.slice(0, 4).map((event) => <div key={event.id}><span className={event.actor}>{event.actor === 'site_tool' ? 'AGENT' : 'ATHLETE'}</span><b>{event.action.replace('_', ' ')}</b><p>{event.summary}</p></div>)}</section>
+        <section className="split-config-section split-trace"><div className="split-section-heading"><div><b>HUMAN + AGENT TRACE</b><p>Complete authorship on this shared workout.</p></div></div>{collaborationEvents.map((event) => <div key={event.id}><span className={event.actor}>{event.actor === 'site_tool' ? 'AGENT' : 'ATHLETE'}</span><b>{event.action.replace('_', ' ')}</b><p>{event.summary}</p></div>)}</section>
       </aside>
 
       <section className="split-preview" ref={studioRef} tabIndex={-1} aria-label="Live workout preview">
@@ -335,87 +330,11 @@ export default function WorkoutStudio({ variant = 'editorial' }: { variant?: 'ed
           <button type="button" className="split-repair-option" onClick={applyAlternateSplitRepair} disabled={!alternateRepairBlock || alternateRepairDuration === undefined}>
             <span>ALTERNATIVE</span><b>KEEP THE WARMUP</b><p>{alternateRepairBlock && alternateRepairDuration !== undefined ? `${alternateRepairBlock.label} · ${alternateRepairBlock.durationMinutes}→${alternateRepairDuration} min` : 'No bounded work-block alternative is available.'}</p><strong>{alternateRepairMetrics ? `${alternateRepairMetrics.durationMinutes} MIN · ${durationOverage} FEWER QUALITY MINUTES` : 'EDIT THE INTERVALS MANUALLY'}</strong><em>APPLY ALTERNATIVE</em>
           </button>
-        </section> : <div className="split-decision"><div><span>{splitDecisionCopy}</span><p>{splitDecisionDetail}</p>{draft && <code>{approvalFingerprint}</code>}</div><div><button className="approve" onClick={approve} disabled={!draft || errors.length > 0 || (draft.status !== 'draft' && draft.status !== 'validated')}>APPROVE EXACT REVISION</button><button className="download-primary" onClick={() => download('zwo')} disabled={draft?.status !== 'approved' || data.workout_studio.rideContext.rideEnvironment !== 'indoor'}>.ZWO ↓</button><button onClick={() => download('json')} disabled={draft?.status !== 'approved'}>JSON ↓</button></div></div>}
+        </section> : <div className="split-decision"><div><span>{splitDecisionCopy}</span><p>{splitDecisionDetail}</p>{draft && <code>{approvalFingerprint}</code>}</div><div><button className="validate" onClick={validate} disabled={!draft || errors.length > 0 || draft.status !== 'draft'}>VALIDATE EXACT REVISION</button><button className="approve" onClick={approve} disabled={!draft || draft.status !== 'validated'}>APPROVE EXACT REVISION</button><button className="download-primary" onClick={() => download('zwo')} disabled={draft?.status !== 'approved' || data.workout_studio.rideContext.rideEnvironment !== 'indoor'}>.ZWO ↓</button><button onClick={() => download('json')} disabled={draft?.status !== 'approved'}>JSON ↓</button></div></div>}
       </section>
     </div>
     {(warnings.length > 0 || error) && <div className="studio-alert" role="alert">{error || warnings[0]?.message}</div>}
     {toast && <div className="studio-toast" role="status">✓ {toast}</div>}
     {inspector}
   </main>;
-
-  return <main className="studio-shell">
-    <header className="studio-topbar">
-      <a className="studio-brand" href="/"><span>C</span> CADENCE | WORKOUT STUDIO</a>
-      <nav aria-label="Workout Studio navigation"><a href="/dashboard">Training context</a><a className="active" href="/">Workout Studio</a><a href="/studio-split">Split studio</a></nav>
-      <div className="studio-topbar-actions">
-        <span className="studio-demo-badge"><i />SYNTHETIC DEMO</span>
-        <button type="button" className="studio-reset" onClick={resetDemo}>RESET</button>
-        <div className="studio-context"><i /> {data.workout_studio.rideContext.confirmedAt ? `${data.profile.ftp}W · ${(data.workout_studio.rideContext.rideEnvironment ?? '').toUpperCase()} · READY ${data.readiness.score}` : 'RIDE CONTEXT NEEDED'}</div>
-      </div>
-    </header>
-
-    <section className="studio-hero">
-      <div><span className="studio-kicker">WORKOUT STUDIO / {draft ? `REVISION ${String(draft.revision).padStart(2, '0')}` : 'NEW COMPOSITION'}</span><h1>Shape the effort.<br/><em>See the consequence.</em></h1></div>
-      <div className="studio-hero-note"><b>THE SHARED ARTIFACT</b><p>Every interval, edit, guardrail, and approval lives in one visible score. Cadence exports only the exact version you review.</p></div>
-    </section>
-
-    <section className={`webmcp-bridge ${siteToolMode}`} aria-labelledby="webmcp-heading">
-      <button type="button" className="bridge-status" onClick={() => setInspectorOpen(true)} aria-haspopup="dialog"><span><i />{siteToolMode === 'connected' ? 'CHATGPT CONNECTED' : siteToolMode === 'checking' ? 'CHECKING SITE TOOLS' : siteToolMode === 'error' ? 'SITE TOOLS UNAVAILABLE' : 'MANUAL MODE'}</span><strong>{siteToolMode === 'connected' ? '7' : '—'}</strong><small>{siteToolMode === 'connected' ? 'VIEW STRUCTURED PAGE TOOLS' : 'OPEN THE LOCAL TOOL INSPECTOR'}</small></button>
-      <div className="bridge-copy"><span>WEBMCP / TWO WAYS TO RIDE</span><h2 id="webmcp-heading">{siteToolMode === 'connected' ? 'ChatGPT can work in this Studio.' : 'Workout Studio works on its own.'}</h2><p>{siteToolMode === 'connected' ? 'Ask ChatGPT in the conversation beside this page. Its structured actions will appear here while every interval remains manually editable.' : 'Build and export manually in any browser. For agent collaboration, open this same URL in the ChatGPT Desktop built-in browser.'}</p><div className="bridge-pulse"><i />{siteToolMode === 'connected' ? latestAgentEvent ? `Latest agent action · ${latestAgentEvent.action.replace('_', ' ')} · ${latestAgentEvent.summary}` : 'Waiting for your instruction in ChatGPT' : siteToolMode === 'checking' ? 'Detecting browser support…' : 'Manual controls remain fully available'}</div></div>
-      <div className="bridge-instructions"><span>{siteToolMode === 'connected' ? 'PASTE INTO CHATGPT' : 'TRY WITH CHATGPT DESKTOP'}</span><p>{demoPrompt}</p><div><button type="button" onClick={() => setInspectorOpen(true)}>VIEW 7 TOOLS</button><button type="button" onClick={copyDemoPrompt}>COPY PROMPT <b>↗</b></button></div></div>
-    </section>
-
-    <section className="ride-context-panel" aria-labelledby="ride-context-heading">
-      <div className="context-number">00</div>
-      <div className="context-copy"><span>RIDER INPUT · SHARED WITH THE AGENT</span><h2 id="ride-context-heading">What are we building for?</h2><p>Confirm the two facts that change every power target and execution cue. An agent can ask you for these and update the same visible state through WebMCP.</p></div>
-      <label><span>CURRENT FTP</span><div><input aria-label="Current FTP" type="number" min="100" max="500" value={ftpWatts} onChange={(event) => setFtpWatts(Number(event.target.value))}/><i>WATTS</i></div></label>
-      <fieldset><legend>RIDE ENVIRONMENT</legend><button type="button" className={rideEnvironment === 'indoor' ? 'selected' : ''} onClick={() => setRideEnvironment('indoor')}><b>INDOOR</b><small>Trainer · exact power · .zwo ready</small></button><button type="button" className={rideEnvironment === 'outdoor' ? 'selected' : ''} onClick={() => setRideEnvironment('outdoor')}><b>OUTDOOR</b><small>Terrain-aware · flexible power ranges</small></button></fieldset>
-      <button className="confirm-context" onClick={confirmContext}>{data.workout_studio.rideContext.confirmedAt ? 'UPDATE CONTEXT' : 'CONFIRM CONTEXT'} <span>→</span></button>
-      <div className={`context-state ${data.workout_studio.rideContext.confirmedAt ? 'confirmed' : ''}`}><i>{data.workout_studio.rideContext.confirmedAt ? '✓' : '!'}</i><span><b>{data.workout_studio.rideContext.confirmedAt ? 'CONTEXT LOCKED TO THIS DRAFT' : 'REQUIRED BEFORE VALIDATION'}</b><small>{data.workout_studio.rideContext.confirmedAt ? `${data.profile.ftp} W · ${data.workout_studio.rideContext.rideEnvironment}` : 'Approval stays unavailable until confirmed.'}</small></span></div>
-    </section>
-
-    <section className="studio-composer" aria-label="Workout intent and constraints">
-      <div className="composer-copy"><span>01 / STARTING POINT</span><h2>Compose from a bounded idea</h2><p>Choose an approved structure. You or an agent can shape it; Cadence owns the math and boundaries.</p></div>
-      <div className="template-rail">{templates.map((template) => <button key={template.id} className={templateId === template.id ? 'selected' : ''} onClick={() => { setTemplateId(template.id); setName(template.id === 'over_under' ? 'North Ridge Over-Unders' : template.name); }}><small>{template.index}</small><b>{template.name}</b><span>{template.detail}</span></button>)}</div>
-      <div className="intent-grid">
-        <label className="intent-name"><span>WORKOUT NAME</span><input value={name} onChange={(event) => setName(event.target.value)} /></label>
-        <label className="intent-brief"><span>INTENT</span><textarea value={intent} onChange={(event) => setIntent(event.target.value)} /></label>
-        <label><span>AVAILABLE</span><div><input type="number" min="20" max="240" value={constraints.availableMinutes} onChange={(event) => setConstraints({ ...constraints, availableMinutes: Number(event.target.value) })}/><i>MIN</i></div></label>
-        <label><span>AROUND</span><div><input type="number" min="60" max="105" value={targetFtpPercent} onChange={(event) => setTargetFtpPercent(Number(event.target.value))}/><i>% FTP</i></div></label>
-        <label><span>LOAD CEILING</span><div><input type="number" min="10" max="200" value={constraints.maxTrainingLoad} onChange={(event) => setConstraints({ ...constraints, maxTrainingLoad: Number(event.target.value) })}/><i>TSS</i></div></label>
-        <label><span>COOLDOWN</span><div><input type="number" min="5" max="30" value={constraints.cooldownMinutes} onChange={(event) => setConstraints({ ...constraints, cooldownMinutes: Number(event.target.value) })}/><i>MIN</i></div></label>
-        <label className="protect-switch"><input type="checkbox" checked={constraints.preserveProtectedSession} onChange={(event) => setConstraints({ ...constraints, preserveProtectedSession: event.target.checked })}/><span><b>Protect Saturday</b><small>{data.protected_sessions[0].name}</small></span></label>
-        <button className="compose-button" onClick={createDraft}>BUILD THE DRAFT <span>↗</span></button>
-      </div>
-    </section>
-
-    <section className="score-stage" ref={studioRef} tabIndex={-1} aria-labelledby="score-heading">
-      <div className="score-heading"><div><span>02 / THE SCORE</span><h2 id="score-heading">{draft?.name ?? 'No workout on the canvas'}</h2><p>{draft?.intent ?? 'Select a starting point and build a draft to open the interval score.'}</p></div><span className={`score-status ${draft?.status ?? 'empty'}`}>{statusCopy}</span></div>
-      {draft ? <>
-        {draft.selection && <div className="selection-readout"><div><span>CADENCE SELECTED</span><b>{draft.templateId.replace('_', ' ')}</b></div><p>{draft.selection.rationale}</p><details><summary>{draft.selection.rejectedAlternatives.length} alternatives considered</summary>{draft.selection.rejectedAlternatives.map((alternative) => <small key={alternative.templateId}><b>{alternative.templateId.replace('_', ' ')}</b>{alternative.reason}</small>)}</details></div>}
-        <div className="power-scale" aria-hidden="true"><span>125%</span><span>100%</span><span>75%</span><span>50%</span></div>
-        <div className="interval-score" aria-label="Visual interval timeline">{draft.blocks.map((block) => { const diff = blockDiff(block); return <div className={`interval-group ${tone(block.type)} ${diff ? 'changed' : ''}`} key={block.id} style={{ flexGrow: block.durationMinutes * block.repetitions }} title={`${block.label}: ${block.repetitions} × ${block.durationMinutes} min at ${block.targetFtpPercent}% FTP`}><div className="interval-columns">{Array.from({ length: block.repetitions }, (_, index) => <i key={index} style={{ height: `${Math.max(16, (block.targetFtpPercent / 125) * 100)}%` }} />)}</div>{diff && <span className="timeline-diff">{diff}</span>}<b>{block.label}</b><small>{block.repetitions > 1 ? `${block.repetitions} × ` : ''}{block.durationMinutes}m · {block.targetFtpPercent}% · {Math.round(data.profile.ftp * block.targetFtpPercent / 100)}W</small></div>; })}</div>
-        <div className="score-axis"><span>0:00</span><span>{Math.round(draft.metrics.durationMinutes / 2)}:00</span><span>{draft.metrics.durationMinutes}:00</span></div>
-        <div className="metrics-ribbon">{metricCards.map((metric) => <div className={metric.ceiling && Number(metric.value) > metric.ceiling ? 'over-ceiling' : ''} key={metric.label}><span>{metric.label}</span><strong>{metric.value}<i>{metric.unit}</i></strong>{metric.ceiling && <div className="ceiling-meter"><i style={{ width: `${Math.min(100, Number(metric.value) / metric.ceiling * 100)}%` }}/><small>CEILING {metric.ceiling}</small></div>}</div>)}<div className="zone-meter"><span>TIME IN ZONE</span><div>{Object.entries(draft.metrics.timeInZoneMinutes).map(([zone, minutes]) => <i key={zone} className={zone} style={{ flexGrow: Math.max(minutes, .5) }} title={`${zone}: ${minutes} minutes`} />)}</div><small>RECOVERY → VO₂</small></div></div>
-      </> : <div className="empty-score"><span>+</span><p>The canvas is waiting for a bounded composition.</p></div>}
-    </section>
-
-    {draft && <section className="studio-workbench">
-      <div className="block-editor"><div className="workbench-title"><span>03 / EDIT THE INTERVALS</span><h2>Direct manipulation</h2><p>Any edit creates a new revision and clears prior approval.</p></div><div className="block-table" role="table" aria-label="Editable workout blocks"><div className="block-row block-head" role="row"><span>BLOCK</span><span>DURATION</span><span>REPS</span><span>POWER</span><span>OUTPUT</span></div>{draft.blocks.map((block, index) => <div className={`block-row ${blockDiff(block) ? 'changed' : ''}`} role="row" key={block.id}><span className="block-name"><i className={tone(block.type)} /> <small>{String(index + 1).padStart(2, '0')}</small><b>{block.label}</b>{blockDiff(block) && <em>{blockDiff(block)}</em>}</span><label><input aria-label={`${block.label} duration`} type="number" min="1" max="60" value={block.durationMinutes} onChange={(event) => editBlock(block.id, 'durationMinutes', Number(event.target.value))}/><i>MIN</i></label><label><input aria-label={`${block.label} repetitions`} type="number" min="1" max="12" step="1" value={block.repetitions} onChange={(event) => editBlock(block.id, 'repetitions', Number(event.target.value))}/><i>×</i></label><label><input aria-label={`${block.label} FTP percentage`} type="number" min="40" max="125" value={block.targetFtpPercent} onChange={(event) => editBlock(block.id, 'targetFtpPercent', Number(event.target.value))}/><i>%</i></label><span className="block-output">{Math.round(data.profile.ftp * block.targetFtpPercent / 100)}W · {block.durationMinutes * block.repetitions}m</span></div>)}</div></div>
-      <aside className="guardrail-panel"><div className="workbench-title"><span>04 / CADENCE CHECK</span><h2>Guardrails, in the open</h2></div><div className="rider-read"><span>READINESS · {(data.workout_studio.rideContext.rideEnvironment ?? 'context unset').toUpperCase()}</span><strong>{data.readiness.score}<i>/100</i></strong><p>{data.readiness.rationale}</p></div><ul>{draft.validation.map((message) => <li className={message.severity} key={message.code}><span>{message.severity === 'ok' ? '✓' : message.severity === 'warning' ? '!' : '×'}</span><p><b>{message.code.replaceAll('_', ' ')}</b>{message.message}</p></li>)}</ul>{draft.latestEvaluation && <div className="evaluation-readout"><span>AGENT EVALUATION · R{String(draft.latestEvaluation.revision).padStart(2, '0')}</span><b>{draft.latestEvaluation.summary}</b>{draft.latestEvaluation.recommendations.slice(0, 2).map((recommendation) => <p key={recommendation.code}><strong>{recommendation.action}</strong><small>{recommendation.tradeoff}</small></p>)}</div>}{draft.lastRepair && <div className="repair-readout"><span>CADENCE REPAIR · R{String(draft.lastRepair.fromRevision).padStart(2, '0')}→R{String(draft.lastRepair.toRevision).padStart(2, '0')}</span>{draft.lastRepair.actions.map((action) => <p key={action}>{action}</p>)}</div>}<div className="protected-card"><span>PROTECTED NEXT</span><b>{data.protected_sessions[0].day} · {data.protected_sessions[0].name}</b><small>{data.protected_sessions[0].duration_minutes} minutes · {data.protected_sessions[0].protection_reason}</small></div></aside>
-    </section>}
-
-    {draft && <section className="version-section"><div className="workbench-title"><span>05 / VERSION TRACE</span><h2>Original versus current</h2><p>The approved export can never quietly drift from this visible history.</p></div><div className="version-compare"><VersionStrip label="ORIGINAL · REV 01" blocks={draft.originalBlocks}/><span className="version-arrow">→</span><VersionStrip label={`CURRENT · REV ${String(draft.revision).padStart(2, '0')}`} blocks={draft.blocks}/></div><ol className="history-list">{draft.history.slice().reverse().map((item) => <li key={item.revision}><b>R{String(item.revision).padStart(2, '0')}</b><span>{item.source.replace('_', ' ')}</span><p>{item.blocks.length} blocks · {item.blocks.reduce((sum, block) => sum + block.durationMinutes * block.repetitions, 0)} minutes</p><time>{formatDate(item.recordedAt)}</time></li>)}</ol></section>}
-
-    <section className="collaboration-trace" aria-labelledby="collaboration-heading"><div className="workbench-title"><span>06 / HUMAN + AGENT TRACE</span><h2 id="collaboration-heading">Every hand on the workout.</h2><p>WebMCP actions and athlete edits share one visible, attributable history.</p></div>{collaborationEvents.length ? <ol>{collaborationEvents.map((event) => <li key={event.id}><span className={event.actor}>{event.actor === 'site_tool' ? 'AGENT' : 'ATHLETE'}</span><b>{event.action.replace('_', ' ')}</b><p>{event.summary}</p><time>{formatDate(event.timestamp)}</time></li>)}</ol> : <div className="trace-empty">Confirm ride context or ask an agent to inspect the Studio. The collaboration trace will appear here.</div>}</section>
-
-    <section className="approval-dock" aria-label="Workout approval and export actions"><div><span>DECISION GATE</span><h2>{draft?.status === 'approved' ? 'The reviewed revision is locked.' : 'Review the exact score before it leaves Cadence.'}</h2><p>{error || (draft?.source === 'site_tool' ? 'This draft was agent-created. Human approval is required before export.' : 'Cadence rechecks the current revision when you approve it. Any later edit clears approval.')}</p><code className="approval-fingerprint">{approvalFingerprint}</code></div><div className="dock-actions"><button className="approve-action" onClick={approve} disabled={!draft || errors.length > 0 || (draft.status !== 'draft' && draft.status !== 'validated')}>APPROVE EXACT REVISION</button><button onClick={() => download('zwo')} disabled={draft?.status !== 'approved' || data.workout_studio.rideContext.rideEnvironment !== 'indoor'}>{data.workout_studio.rideContext.rideEnvironment === 'outdoor' ? '.ZWO INDOOR' : '.ZWO ↓'}</button><button onClick={() => download('json')} disabled={draft?.status !== 'approved'}>JSON ↓</button></div></section>
-    {(warnings.length > 0 || error) && <div className="studio-alert" role="alert">{error || warnings[0]?.message}</div>}
-    {toast && <div className="studio-toast" role="status">✓ {toast}</div>}
-    {inspector}
-  </main>;
-}
-
-function VersionStrip({ label, blocks }: { label: string; blocks: WorkoutBlock[] }) {
-  return <div className="version-strip"><span>{label}</span><div>{blocks.map((block) => <i key={block.id} className={tone(block.type)} style={{ flexGrow: block.durationMinutes * block.repetitions }} title={block.label}/>)}</div><small>{blocks.reduce((sum, block) => sum + block.durationMinutes * block.repetitions, 0)} MIN</small></div>;
 }

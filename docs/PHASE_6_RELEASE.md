@@ -14,7 +14,7 @@ The complete Git scan found no credential values. Historical commits contain the
 
 ## Public deployment
 
-- URL: `https://cadence-webmcp-challenge.mattgacek598.chatgpt.site`
+- URL: `https://cadence-workout-studio.mattgacek598.chatgpt.site`
 - Validated runtime source revision: `0deb09a3916a036f3635deab8bdcb48529784b87`
 - Sites version: 5
 - Final runtime verification: 2026-08-29

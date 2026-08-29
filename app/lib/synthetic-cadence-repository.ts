@@ -1,4 +1,4 @@
-import type { CadenceRepository, DashboardData, NewActivity, RiderProfile } from './cadence-repository';
+import type { CadenceRepository, DashboardData } from './cadence-repository';
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -38,7 +38,6 @@ export const canonicalSyntheticData: DashboardData = {
     duration_minutes: 180,
     protection_reason: 'Priority aerobic session for the fictional event build',
   }],
-  workout_decision: null,
   workout_studio: { draft: null, library: [], rideContext: { goal: 'ftp', rideEnvironment: null, recentTraining: 'low', availableMinutes: 60 } },
   activity_log: [],
   activities: [
@@ -61,12 +60,6 @@ export const canonicalSyntheticData: DashboardData = {
 
 const cloneCanonical = () => structuredClone(canonicalSyntheticData);
 
-function touchContext(data: DashboardData) {
-  const revision = Number(data.context_version.match(/-r(\d+)$/)?.[1] ?? 0) + 1;
-  data.context_version = `synthetic-v1-r${revision}`;
-  return data;
-}
-
 function isDashboardData(value: unknown): value is DashboardData {
   if (!value || typeof value !== 'object') return false;
   const data = value as Partial<DashboardData>;
@@ -77,7 +70,6 @@ function isDashboardData(value: unknown): value is DashboardData {
     && Array.isArray(data.analyses)
     && Array.isArray(data.memories)
     && Array.isArray(data.protected_sessions)
-    && (data.workout_decision === null || typeof data.workout_decision?.previewId === 'string')
     && Array.isArray(data.activity_log)
     && data.protected_sessions.length > 0;
 }
@@ -121,28 +113,6 @@ export function createSyntheticCadenceRepository(storage?: StorageLike): Cadence
 
   return {
     getDashboard: read,
-    updateProfile(profile: RiderProfile) {
-      return write(touchContext({ ...read(), profile: structuredClone(profile) }));
-    },
-    addActivity(activity: NewActivity) {
-      const data = read();
-      data.activities.unshift({
-        ...activity,
-        id: crypto.randomUUID(),
-        source: 'manual',
-        normalized_power: null,
-        avg_heart_rate: null,
-        avg_cadence: null,
-        elevation_m: null,
-        calories: null,
-      });
-      return write(touchContext(data));
-    },
-    saveFeedback(analysisId, feedback) {
-      const data = read();
-      data.analyses = data.analyses.map((analysis) => analysis.id === analysisId ? { ...analysis, rider_feedback: feedback } : analysis);
-      return write(data);
-    },
     saveDashboard(data) {
       return write(structuredClone(data));
     },

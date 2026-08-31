@@ -37,7 +37,7 @@ const splitRecommendation = (goal: RiderGoal, recentTraining: RecentTrainingLeve
 };
 
 const defaultConstraints: StudioConstraints = { availableMinutes: 60, maxTrainingLoad: 75, cooldownMinutes: 10, preserveProtectedSession: true };
-const demoPrompt = 'Ask me for my current FTP and whether I’m riding indoors or outdoors. Then design a 60-minute workout for threshold variability around 95% FTP, keep the training load below 75, protect Saturday’s ride, and include a 10-minute cooldown. Let me edit it, evaluate my changes, and repair any constraint conflicts before I approve it.';
+const demoPrompt = 'Ask me for my current FTP and whether I’m riding indoors or outdoors. Then ask Cadence to create a 60-minute workout for threshold variability around 95% FTP, keep the training load below 75, protect Saturday’s ride, and include a 10-minute cooldown. Stop and let me edit the draft. After I say I’m done, evaluate my exact current revision, ask Cadence to repair any constraint conflicts, validate the repaired revision, and leave final approval to me.';
 const tone = (type: WorkoutBlock['type']) => ({ warmup: 'amber', work: 'acid', recovery: 'blue', cooldown: 'mint' }[type]);
 export default function WorkoutStudio() {
   const [data, setData] = useState<DashboardData>(canonicalSyntheticData);
@@ -55,6 +55,7 @@ export default function WorkoutStudio() {
   const [siteToolMode, setSiteToolMode] = useState<'checking' | 'connected' | 'manual' | 'error'>('checking');
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [sampleRunning, setSampleRunning] = useState(false);
+  const [inspectorActionStatus, setInspectorActionStatus] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
   const studioRef = useRef<HTMLElement>(null);
   const draft = data.workout_studio.draft;
   const applyDashboard = useCallback((next: DashboardData) => {
@@ -72,7 +73,9 @@ export default function WorkoutStudio() {
   }, []);
   const services = useCallback(() => createWorkoutStudioServices(createBrowserCadenceRepository(), {
     changed: applyDashboard,
-    showStudio: () => window.setTimeout(() => studioRef.current?.focus(), 0),
+    showStudio: () => window.setTimeout(() => {
+      if (!document.querySelector('[aria-modal="true"]')) studioRef.current?.focus();
+    }, 0),
     failed: setError,
   }), [applyDashboard]);
 
@@ -114,12 +117,19 @@ export default function WorkoutStudio() {
   const copyDemoPrompt = async () => {
     try {
       await navigator.clipboard.writeText(demoPrompt);
-      announce('Prompt copied · paste it into ChatGPT');
+      setInspectorActionStatus({ tone: 'success', message: 'Prompt copied · ready to paste into ChatGPT' });
     } catch {
-      setError('The prompt could not be copied. Select the prompt text and copy it manually.');
+      setInspectorActionStatus({ tone: 'error', message: 'The prompt could not be copied. Try again from a secure browser context.' });
     }
   };
-  const closeInspector = useCallback(() => setInspectorOpen(false), []);
+  const openInspector = () => {
+    setInspectorActionStatus(null);
+    setInspectorOpen(true);
+  };
+  const closeInspector = useCallback(() => {
+    setInspectorActionStatus(null);
+    setInspectorOpen(false);
+  }, []);
   const resetDemo = () => {
     const next = createBrowserCadenceRepository().reset();
     setData(next);
@@ -138,6 +148,7 @@ export default function WorkoutStudio() {
   };
   const runSampleToolSequence = async () => {
     setSampleRunning(true);
+    setInspectorActionStatus(null);
     setError('');
     try {
       const studioServices = services();
@@ -151,9 +162,10 @@ export default function WorkoutStudio() {
       }, studioServices) as { draftId?: string; revision?: number; error?: unknown };
       if (!proposal.draftId || !proposal.revision || proposal.error) throw new Error('The sample draft could not be created.');
       await invokeWorkoutStudioTool('evaluate_workout_draft', { draftId: proposal.draftId, revision: proposal.revision }, studioServices);
-      announce('Safe WebMCP sample rendered · human approval still required');
+      setInspectorActionStatus({ tone: 'success', message: 'Safe WebMCP sample rendered · human approval still required' });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'The sample tool sequence could not complete.');
+      setError('');
+      setInspectorActionStatus({ tone: 'error', message: caught instanceof Error ? caught.message : 'The sample tool sequence could not complete.' });
     } finally {
       setSampleRunning(false);
     }
@@ -285,7 +297,7 @@ export default function WorkoutStudio() {
     const change = blockDiff(block);
     return change ? [{ id: block.id, label: block.label, change }] : [];
   }) ?? [];
-  const inspector = <WorkoutStudioWebMcpInspector open={inspectorOpen} mode={siteToolMode} events={data.activity_log} runningSample={sampleRunning} onClose={closeInspector} onCopyPrompt={copyDemoPrompt} onRunSample={runSampleToolSequence}/>;
+  const inspector = <WorkoutStudioWebMcpInspector open={inspectorOpen} mode={siteToolMode} events={data.activity_log} runningSample={sampleRunning} actionStatus={inspectorActionStatus} onClose={closeInspector} onCopyPrompt={copyDemoPrompt} onRunSample={runSampleToolSequence}/>;
 
   return <main className="split-studio-shell">
     <header className="split-topbar">
@@ -293,7 +305,7 @@ export default function WorkoutStudio() {
       <div className="studio-topbar-actions">
         <span className="studio-demo-badge"><i />SYNTHETIC DEMO</span>
         <button type="button" className="studio-reset" onClick={resetDemo}>RESET</button>
-        <button type="button" className={`split-tool-status ${siteToolMode}`} onClick={() => setInspectorOpen(true)} aria-haspopup="dialog"><i />{siteToolMode === 'connected' ? 'WEBMCP · 7 TOOLS' : siteToolMode === 'checking' ? 'CHECKING WEBMCP' : 'WEBMCP · INSPECT'}</button>
+        <button type="button" className={`split-tool-status ${siteToolMode}`} onClick={openInspector} aria-haspopup="dialog"><i />{siteToolMode === 'connected' ? 'WEBMCP · 7 TOOLS' : siteToolMode === 'checking' ? 'CHECKING WEBMCP' : 'WEBMCP · INSPECT'}</button>
       </div>
     </header>
     <div className="split-workspace">
@@ -333,8 +345,8 @@ export default function WorkoutStudio() {
         </section> : <div className="split-decision"><div><span>{splitDecisionCopy}</span><p>{splitDecisionDetail}</p>{draft && <code>{approvalFingerprint}</code>}</div><div><button className="validate" onClick={validate} disabled={!draft || errors.length > 0 || draft.status !== 'draft'}>VALIDATE EXACT REVISION</button><button className="approve" onClick={approve} disabled={!draft || draft.status !== 'validated'}>APPROVE EXACT REVISION</button><button className="download-primary" onClick={() => download('zwo')} disabled={draft?.status !== 'approved' || data.workout_studio.rideContext.rideEnvironment !== 'indoor'}>.ZWO ↓</button><button onClick={() => download('json')} disabled={draft?.status !== 'approved'}>JSON ↓</button></div></div>}
       </section>
     </div>
-    {(warnings.length > 0 || error) && <div className="studio-alert" role="alert">{error || warnings[0]?.message}</div>}
-    {toast && <div className="studio-toast" role="status">✓ {toast}</div>}
+    {(warnings.length > 0 || error) && !inspectorOpen && <div className="studio-alert" role="alert">{error || warnings[0]?.message}</div>}
+    {toast && !inspectorOpen && <div className="studio-toast" role="status">✓ {toast}</div>}
     {inspector}
   </main>;
 }

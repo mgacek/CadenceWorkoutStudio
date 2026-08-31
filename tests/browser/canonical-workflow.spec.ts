@@ -102,6 +102,26 @@ test('ordinary UI validates, approves, exports, and reloads without WebMCP', asy
   await expect(page.getByText(/approved · export ready/i)).toBeVisible();
 });
 
+test('WebMCP inspector keeps action feedback in the modal and copies the staged workflow prompt', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://127.0.0.1:3000' });
+  await page.goto('/');
+  await page.getByRole('button', { name: /webmcp/i }).click();
+
+  const dialog = page.getByRole('dialog', { name: /workout speaks webmcp/i });
+  await dialog.getByRole('button', { name: /copy chatgpt prompt/i }).click();
+  await expect(dialog.getByRole('status')).toContainText('Prompt copied');
+  await expect(page.locator('.studio-toast')).toHaveCount(0);
+
+  const copiedPrompt = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copiedPrompt).toContain('Stop and let me edit the draft.');
+  expect(copiedPrompt).toContain('evaluate my exact current revision');
+  expect(copiedPrompt).toContain('leave final approval to me');
+
+  await dialog.getByRole('button', { name: /run safe sample/i }).click();
+  await expect(dialog.getByRole('status')).toContainText('Safe WebMCP sample rendered');
+  await expect(page.locator('.studio-toast')).toHaveCount(0);
+});
+
 test('Split Studio remains usable without horizontal overflow at 390px', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

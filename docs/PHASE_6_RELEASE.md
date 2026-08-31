@@ -20,8 +20,8 @@ The complete Git scan found no credential values. The public Git history starts 
 - Final runtime verification: 2026-08-29
 - Public root and `/studio-split` render the same Split Studio; removed routes return 404.
 - A fresh ChatGPT in-app browser discovered and invoked exactly seven native tools.
+- Published demonstration: `https://www.youtube.com/watch?v=V_iMT3400vM`
 
 ## Remaining external deliverables
 
-- Record and publish the under-three-minute YouTube demonstration.
 - Enter the validated live URL, repository URL, video URL, description, and testing instructions in Devpost.

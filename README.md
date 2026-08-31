@@ -6,6 +6,8 @@ This public challenge edition contains only synthetic data. It is a training-pla
 
 Live application: [cadence-workout-studio.mattgacek598.chatgpt.site](https://cadence-workout-studio.mattgacek598.chatgpt.site)
 
+Demo video: [Cadence Workout Studio on YouTube](https://www.youtube.com/watch?v=V_iMT3400vM)
+
 ## Demonstration
 
 Use the prompt:

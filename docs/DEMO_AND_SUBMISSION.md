@@ -12,6 +12,8 @@ Cadence is a shared workout-composition workspace where an agent can turn athlet
 
 Use [`VIDEO_SCRIPT.md`](./VIDEO_SCRIPT.md) for the exact 2:42 run of show, athlete edit, tool sequence, narration, and recording guardrails. Do not maintain a second timeline here.
 
+Published demonstration: [Cadence Workout Studio on YouTube](https://www.youtube.com/watch?v=V_iMT3400vM)
+
 The video tells one story on the public root route: inspect → confirm context → propose → human edit → evaluate → repair → validate → human approve → export. Keep the seven-tool inspector and human-only decision gate visible enough to prove the WebMCP boundary. Do not spend runtime on alternate routes or reset.
 
 ## Required submission materials

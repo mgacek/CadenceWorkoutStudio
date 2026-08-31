@@ -115,7 +115,7 @@ test('WebMCP inspector keeps action feedback in the modal and copies the staged 
   const copiedPrompt = await page.evaluate(() => navigator.clipboard.readText());
   expect(copiedPrompt).toContain('60-minute indoor workout');
   expect(copiedPrompt).toContain('FTP of 286 watts');
-  expect(copiedPrompt).toContain('Stop and let me edit the draft.');
+  expect(copiedPrompt).toContain('Create the draft and stop so I can edit it.');
   expect(copiedPrompt).toContain('evaluate my exact current revision');
   expect(copiedPrompt).toContain('leave final approval to me');
 

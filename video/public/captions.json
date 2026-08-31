@@ -1,0 +1,23 @@
+[
+  {"text":"Cadence is a shared workout canvas. An agent can help shape the session.","startMs":600,"endMs":5600,"timestampMs":null,"confidence":null},
+  {"text":"Cadence owns the boundaries; the athlete approves the exact workout.","startMs":5600,"endMs":11600,"timestampMs":null,"confidence":null},
+  {"text":"The browser discovers seven narrow WebMCP page tools—no DOM guessing.","startMs":12600,"endMs":19800,"timestampMs":null,"confidence":null},
+  {"text":"They share Cadence's services, and none can approve or export.","startMs":19800,"endMs":27600,"timestampMs":null,"confidence":null},
+  {"text":"The agent first inspects the bounded planning context.","startMs":28600,"endMs":34600,"timestampMs":null,"confidence":null},
+  {"text":"It asks for the two missing facts: current FTP and environment.","startMs":34600,"endMs":41000,"timestampMs":null,"confidence":null},
+  {"text":"I confirm 286 watts and an indoor ride; Studio locks the complete context.","startMs":41000,"endMs":47600,"timestampMs":null,"confidence":null},
+  {"text":"The agent supplies intent: threshold variability around 95% FTP.","startMs":48600,"endMs":56200,"timestampMs":null,"confidence":null},
+  {"text":"Load stays below 75, the cooldown stays at ten minutes, and Saturday is protected.","startMs":56200,"endMs":64800,"timestampMs":null,"confidence":null},
+  {"text":"Cadence selects an approved over-under template and fits the exact blocks.","startMs":64800,"endMs":72600,"timestampMs":null,"confidence":null},
+  {"text":"I deliberately add a fifth Under repetition.","startMs":73600,"endMs":79800,"timestampMs":null,"confidence":null},
+  {"text":"Revision two reaches 64 minutes, so Cadence immediately blocks approval.","startMs":79800,"endMs":91600,"timestampMs":null,"confidence":null},
+  {"text":"The agent evaluates revision two—not an earlier copy.","startMs":92600,"endMs":99200,"timestampMs":null,"confidence":null},
+  {"text":"It identifies the edit and asks Cadence for bounded recommendations.","startMs":99200,"endMs":111600,"timestampMs":null,"confidence":null},
+  {"text":"Cadence recommends the smallest repair: recover time from easy recovery.","startMs":112600,"endMs":121800,"timestampMs":null,"confidence":null},
+  {"text":"Threshold work, the cooldown, and Saturday remain protected.","startMs":121800,"endMs":128200,"timestampMs":null,"confidence":null},
+  {"text":"The agent requests the outcome; Cadence chooses the concrete R03 repair.","startMs":128200,"endMs":136600,"timestampMs":null,"confidence":null},
+  {"text":"Cadence validates exact revision three against every confirmed boundary.","startMs":137600,"endMs":144400,"timestampMs":null,"confidence":null},
+  {"text":"The fingerprint is checked, but still awaiting the athlete.","startMs":144400,"endMs":150600,"timestampMs":null,"confidence":null},
+  {"text":"I approve the reviewed fingerprint and export the indoor workout.","startMs":151600,"endMs":157400,"timestampMs":null,"confidence":null},
+  {"text":"The agent collaborated, Cadence enforced, and the athlete decided.","startMs":157400,"endMs":161700,"timestampMs":null,"confidence":null}
+]

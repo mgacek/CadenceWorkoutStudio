@@ -9,7 +9,7 @@
     "dev": "vinext dev",
     "build": "vinext build",
     "start": "vinext start",
-    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
+    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next --ignore-pattern video",
     "typecheck": "tsc --noEmit",
     "test": "node --test --experimental-strip-types app/lib/*.test.ts",
     "test:smoke": "npm run build && playwright test",

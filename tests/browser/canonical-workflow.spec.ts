@@ -108,7 +108,7 @@ test('WebMCP inspector keeps action feedback in the modal and copies the staged 
   await page.getByRole('button', { name: /webmcp/i }).click();
 
   const dialog = page.getByRole('dialog', { name: /workout speaks webmcp/i });
-  await dialog.getByRole('button', { name: /copy chatgpt prompt/i }).click();
+  await dialog.getByRole('button', { name: /copy prompt/i }).click();
   await expect(dialog.getByRole('status')).toContainText('Prompt copied');
   await expect(page.locator('.studio-toast')).toHaveCount(0);
 

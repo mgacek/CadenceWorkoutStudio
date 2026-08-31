@@ -6,7 +6,7 @@ import type { DashboardData } from './lib/cadence-repository';
 import { canonicalSyntheticData, createBrowserCadenceRepository } from './lib/synthetic-cadence-repository';
 import { createWorkoutStudioServices } from './lib/workout-studio-services';
 import { invokeWorkoutStudioTool, registerWorkoutStudioTools, type WorkoutStudioToolName } from './lib/workout-studio-webmcp';
-import { calculateWorkoutMetrics, serializeWorkoutJson, serializeWorkoutZwo, type RecentTrainingLevel, type RiderGoal, type StudioConstraints, type TrainingGoal, type WorkoutBlock, type WorkoutTemplateId } from './lib/workout-studio';
+import { calculateWorkoutMetrics, previewWorkoutRepair, serializeWorkoutJson, serializeWorkoutZwo, type RecentTrainingLevel, type RepairPriority, type RiderGoal, type StudioConstraints, type TrainingGoal, type WorkoutBlock, type WorkoutTemplateId } from './lib/workout-studio';
 import WorkoutStudioWebMcpInspector from './workout-studio-webmcp-inspector';
 
 const templates: Array<{ id: WorkoutTemplateId; index: string; name: string; detail: string }> = [
@@ -37,6 +37,7 @@ const splitRecommendation = (goal: RiderGoal, recentTraining: RecentTrainingLeve
 };
 
 const defaultConstraints: StudioConstraints = { availableMinutes: 60, maxTrainingLoad: 75, cooldownMinutes: 10, preserveProtectedSession: true };
+const primaryRepairPriorities: RepairPriority[] = ['preserve_threshold_time', 'preserve_cooldown', 'protect_upcoming_ride'];
 const demoPrompt = 'Use Cadence to create a 60-minute indoor workout for a rider with an FTP of 286 watts. Target threshold variability around 95% FTP, keep training load below 75, and include a 10-minute cooldown. Create the draft and stop so I can edit it. After I say I’m done, evaluate my exact current revision, repair any constraint conflicts while preserving threshold time and the cooldown, validate the repaired revision, and leave final approval to me.';
 const tone = (type: WorkoutBlock['type']) => ({ warmup: 'amber', work: 'acid', recovery: 'blue', cooldown: 'mint' }[type]);
 export default function WorkoutStudio() {
@@ -240,12 +241,13 @@ export default function WorkoutStudio() {
   const warnings = draft?.validation.filter((item) => item.severity === 'warning') ?? [];
   const durationOverage = draft ? Math.max(0, draft.metrics.durationMinutes - draft.constraints.availableMinutes) : 0;
   const showSplitRepairChooser = Boolean(draft && durationOverage > 0 && errors.some((item) => item.code === 'available_time'));
-  const primaryRepairBlock = draft?.blocks.find((block) => block.type === 'recovery' && (block.repetitions > 1 || block.durationMinutes > 1))
-    ?? draft?.blocks.find((block) => block.type === 'warmup' && block.durationMinutes > 5)
-    ?? draft?.blocks.filter((block) => block.type === 'work').sort((left, right) => left.targetFtpPercent - right.targetFtpPercent)[0];
-  const primaryRepairDuration = primaryRepairBlock
-    ? Math.max(primaryRepairBlock.type === 'warmup' ? 5 : 1, primaryRepairBlock.durationMinutes - Math.ceil(durationOverage / primaryRepairBlock.repetitions))
-    : undefined;
+  const primaryRepairPreview = draft && showSplitRepairChooser ? previewWorkoutRepair(draft, {
+    ftpWatts: data.profile.ftp,
+    readinessScore: data.readiness.score,
+    readinessBand: data.readiness.band,
+    protectedRideName: data.protected_sessions[0]?.name ?? 'upcoming priority ride',
+    rideEnvironment: data.workout_studio.rideContext.rideEnvironment,
+  }, primaryRepairPriorities) : undefined;
   const alternateRepairBlock = draft?.blocks
     .filter((block) => block.type === 'work' && block.durationMinutes > Math.ceil(durationOverage / block.repetitions))
     .sort((left, right) => left.targetFtpPercent - right.targetFtpPercent)[0];
@@ -258,7 +260,7 @@ export default function WorkoutStudio() {
   const applyPrimarySplitRepair = () => draft && run(() => {
     services().reviseDraft(draft.draftId, draft.revision, {
       objective: 'fit_constraints',
-      priorities: ['preserve_threshold_time', 'preserve_cooldown', 'protect_upcoming_ride'],
+      priorities: primaryRepairPriorities,
     }, 'human');
   }, `Cadence fit revision ${draft.revision + 1} to the ${draft.constraints.availableMinutes}-minute limit`);
   const applyAlternateSplitRepair = () => {
@@ -337,7 +339,7 @@ export default function WorkoutStudio() {
         {showSplitRepairChooser && draft ? <section className="split-repair-chooser" aria-labelledby="split-repair-heading">
           <div className="split-repair-intro"><span>CHOOSE A REPAIR</span><p id="split-repair-heading">Cadence found the smallest changes that recover {durationOverage} minute{durationOverage === 1 ? '' : 's'} while keeping the cooldown and Saturday protected.</p></div>
           <button type="button" className="split-repair-option primary" onClick={applyPrimarySplitRepair}>
-            <span>PRIMARY RECOMMENDATION</span><b>PRESERVE WORKOUT INTENT</b><p>{primaryRepairBlock && primaryRepairDuration !== undefined ? `${primaryRepairBlock.label} · ${primaryRepairBlock.durationMinutes}→${primaryRepairDuration} min` : `Fit the workout to ${draft.constraints.availableMinutes} minutes`}.</p><strong>{draft.constraints.availableMinutes} MIN · QUALITY BLOCK PROTECTED</strong><em>APPLY PRIMARY FIX</em>
+            <span>PRIMARY RECOMMENDATION</span><b>PRESERVE WORKOUT INTENT</b><p>{primaryRepairPreview?.actions[0] ?? `Fit the workout to ${draft.constraints.availableMinutes} minutes`}</p><strong>{primaryRepairPreview ? `${primaryRepairPreview.metrics.durationMinutes} MIN · QUALITY BLOCK PROTECTED` : 'REVIEW REQUIRED'}</strong><em>APPLY PRIMARY FIX</em>
           </button>
           <button type="button" className="split-repair-option" onClick={applyAlternateSplitRepair} disabled={!alternateRepairBlock || alternateRepairDuration === undefined}>
             <span>ALTERNATIVE</span><b>KEEP THE WARMUP</b><p>{alternateRepairBlock && alternateRepairDuration !== undefined ? `${alternateRepairBlock.label} · ${alternateRepairBlock.durationMinutes}→${alternateRepairDuration} min` : 'No bounded work-block alternative is available.'}</p><strong>{alternateRepairMetrics ? `${alternateRepairMetrics.durationMinutes} MIN · ${durationOverage} FEWER QUALITY MINUTES` : 'EDIT THE INTERVALS MANUALLY'}</strong><em>APPLY ALTERNATIVE</em>

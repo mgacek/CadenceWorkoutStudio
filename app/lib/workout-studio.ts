@@ -312,12 +312,39 @@ function repairBlocksToConstraints(blocks: WorkoutBlock[], constraints: StudioCo
 
   const duration = () => calculateWorkoutMetrics(repaired).durationMinutes;
   const recoveries = repaired.filter((item) => item.type === 'recovery');
-  for (const item of recoveries) {
-    while (duration() > constraints.availableMinutes && item.repetitions > 1) item.repetitions -= 1;
-    if (duration() > constraints.availableMinutes && item.durationMinutes > 1) item.durationMinutes -= Math.min(item.durationMinutes - 1, duration() - constraints.availableMinutes);
-  }
-  for (const item of repaired.filter((candidate) => candidate.type === 'warmup')) {
-    if (duration() > constraints.availableMinutes && item.durationMinutes > 5) item.durationMinutes -= Math.min(item.durationMinutes - 5, duration() - constraints.availableMinutes);
+  const easyBlocks = repaired.filter((item) => item.type === 'recovery' || item.type === 'warmup');
+  const singleBlockCandidates = easyBlocks.flatMap((item, blockOrder) => {
+    const candidates: Array<{ blocks: WorkoutBlock[]; durationMinutes: number; blockOrder: number; changeOrder: number }> = [];
+    const blockIndex = repaired.findIndex((candidate) => candidate.id === item.id);
+    const minimumDuration = item.type === 'warmup' ? 5 : 1;
+    for (let nextDuration = Math.floor(item.durationMinutes - 1); nextDuration >= minimumDuration; nextDuration -= 1) {
+      const candidateBlocks = structuredClone(repaired);
+      candidateBlocks[blockIndex].durationMinutes = nextDuration;
+      const candidateDuration = calculateWorkoutMetrics(candidateBlocks).durationMinutes;
+      if (candidateDuration <= constraints.availableMinutes) candidates.push({ blocks: candidateBlocks, durationMinutes: candidateDuration, blockOrder, changeOrder: 0 });
+    }
+    for (let nextRepetitions = item.repetitions - 1; nextRepetitions >= 1; nextRepetitions -= 1) {
+      const candidateBlocks = structuredClone(repaired);
+      candidateBlocks[blockIndex].repetitions = nextRepetitions;
+      const candidateDuration = calculateWorkoutMetrics(candidateBlocks).durationMinutes;
+      if (candidateDuration <= constraints.availableMinutes) candidates.push({ blocks: candidateBlocks, durationMinutes: candidateDuration, blockOrder, changeOrder: 1 });
+    }
+    return candidates;
+  }).sort((left, right) =>
+    (constraints.availableMinutes - left.durationMinutes) - (constraints.availableMinutes - right.durationMinutes)
+    || left.blockOrder - right.blockOrder
+    || left.changeOrder - right.changeOrder);
+
+  if (duration() > constraints.availableMinutes && singleBlockCandidates[0]) {
+    repaired.splice(0, repaired.length, ...singleBlockCandidates[0].blocks);
+  } else {
+    for (const item of recoveries) {
+      while (duration() > constraints.availableMinutes && item.repetitions > 1) item.repetitions -= 1;
+      if (duration() > constraints.availableMinutes && item.durationMinutes > 1) item.durationMinutes -= Math.min(item.durationMinutes - 1, duration() - constraints.availableMinutes);
+    }
+    for (const item of repaired.filter((candidate) => candidate.type === 'warmup')) {
+      if (duration() > constraints.availableMinutes && item.durationMinutes > 5) item.durationMinutes -= Math.min(item.durationMinutes - 5, duration() - constraints.availableMinutes);
+    }
   }
   for (const item of repaired.filter((candidate) => candidate.type === 'work').sort((a, b) => a.targetFtpPercent - b.targetFtpPercent)) {
     while (duration() > constraints.availableMinutes && item.repetitions > 1) item.repetitions -= 1;
@@ -347,6 +374,11 @@ function repairBlocksToConstraints(blocks: WorkoutBlock[], constraints: StudioCo
     return changes.length ? [`Adjusted ${item.label}: ${changes.join(', ')}.`] : [];
   });
   return { blocks: repaired, actions };
+}
+
+export function previewWorkoutRepair(draft: Pick<WorkoutStudioDraft, 'blocks' | 'constraints'>, context: StudioContext, priorities: RepairPriority[]) {
+  const repaired = repairBlocksToConstraints(draft.blocks, draft.constraints, context, priorities);
+  return { ...repaired, metrics: calculateWorkoutMetrics(repaired.blocks) };
 }
 
 export function proposeWorkoutFromIntent(input: {
@@ -416,7 +448,7 @@ export function repairWorkoutDraft(draft: WorkoutStudioDraft, expectedRevision: 
     || new Set(input.priorities).size !== input.priorities.length
     || !input.priorities.every((priority) => REPAIR_PRIORITIES.includes(priority))) throw new WorkoutStudioError('invalid_draft');
   const priorities = input.objective === 'outdoor_ready' && !input.priorities.includes('outdoor_execution') ? [...input.priorities, 'outdoor_execution' as const] : input.priorities;
-  const repaired = repairBlocksToConstraints(draft.blocks, draft.constraints, context, priorities);
+  const repaired = previewWorkoutRepair(draft, context, priorities);
   if (!repaired.actions.length) return { draft: structuredClone(draft), actions: ['No block changes were needed; the current revision already fits the requested objective.'] };
   const updated = updateWorkoutDraft(draft, repaired.blocks, context, 'agent_edit', now);
   updated.lastRepair = { fromRevision: draft.revision, toRevision: updated.revision, objective: input.objective, priorities, actions: repaired.actions };

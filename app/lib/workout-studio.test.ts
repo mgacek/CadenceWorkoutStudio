@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { approveWorkoutDraft, createWorkoutDraft, evaluateWorkoutDraft, markDraftValidated, proposeWorkoutFromIntent, repairWorkoutDraft, serializeWorkoutJson, serializeWorkoutZwo, updateWorkoutDraft, WorkoutStudioError, type StudioContext } from './workout-studio.ts';
+import { approveWorkoutDraft, createWorkoutDraft, evaluateWorkoutDraft, markDraftValidated, previewWorkoutRepair, proposeWorkoutFromIntent, repairWorkoutDraft, serializeWorkoutJson, serializeWorkoutZwo, updateWorkoutDraft, WorkoutStudioError, type StudioContext } from './workout-studio.ts';
 
 const context: StudioContext = { ftpWatts: 268, readinessScore: 68, readinessBand: 'moderate', protectedRideName: 'North Ridge endurance ride', rideEnvironment: 'indoor' };
 const constraints = { availableMinutes: 60, maxTrainingLoad: 75, cooldownMinutes: 10, preserveProtectedSession: true };
@@ -69,8 +69,26 @@ test('evaluation explains an athlete violation and bounded repair preserves qual
   assert.equal(evaluation.protectedSessionImpact, 'preserved');
   const repaired = repairWorkoutDraft(edited, 2, context, { objective: 'fit_constraints', priorities: ['preserve_threshold_time', 'preserve_cooldown', 'protect_upcoming_ride'] });
   assert.equal(repaired.draft.revision, 3);
-  assert.equal(repaired.draft.metrics.durationMinutes, 59);
+  assert.equal(repaired.draft.metrics.durationMinutes, 60);
   assert.equal(repaired.draft.metrics.timeInZoneMinutes.threshold, 28);
   assert.equal(repaired.draft.validation.some((message) => message.severity === 'error'), false);
-  assert.ok(repaired.draft.lastRepair?.actions.some((action) => action.includes('Set recovery')));
+  assert.ok(repaired.draft.lastRepair?.actions.some((action) => action.includes('Progressive warmup')));
+});
+
+test('primary repair restores the available time when an exact easy-block fit exists', () => {
+  const created = createWorkoutDraft({ templateId: 'over_under', targetFtpPercent: 95, constraints, source: 'site_tool' }, context, { id: () => 'exact-repair' });
+  const edited = updateWorkoutDraft(created, created.blocks.map((block) => block.id === 'over' ? { ...block, repetitions: 5 } : block), context);
+  const thresholdMinutes = edited.metrics.timeInZoneMinutes.threshold;
+  const cooldownMinutes = edited.blocks.filter((block) => block.type === 'cooldown').reduce((total, block) => total + block.durationMinutes * block.repetitions, 0);
+  const priorities = ['preserve_threshold_time', 'preserve_cooldown', 'protect_upcoming_ride'] as const;
+  const preview = previewWorkoutRepair(edited, context, [...priorities]);
+
+  const repaired = repairWorkoutDraft(edited, 2, context, { objective: 'fit_constraints', priorities: [...priorities] });
+
+  assert.equal(repaired.draft.metrics.durationMinutes, 60);
+  assert.deepEqual(preview.metrics, repaired.draft.metrics);
+  assert.deepEqual(preview.actions, repaired.actions);
+  assert.equal(repaired.draft.metrics.timeInZoneMinutes.threshold, thresholdMinutes);
+  assert.equal(repaired.draft.blocks.filter((block) => block.type === 'cooldown').reduce((total, block) => total + block.durationMinutes * block.repetitions, 0), cooldownMinutes);
+  assert.equal(repaired.draft.validation.some((message) => message.severity === 'error'), false);
 });

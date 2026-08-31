@@ -129,7 +129,7 @@ test('intent proposal, evaluation, and bounded repair remain visible and revisio
   assert.deepEqual(evaluation.blockingIssues.map((issue) => issue.code), ['available_time']);
   const revised = services.reviseDraft(edited.draftId, edited.revision, { objective: 'fit_constraints', priorities: ['preserve_threshold_time', 'preserve_cooldown', 'protect_upcoming_ride'] }, 'site_tool');
   assert.equal(revised.revision, edited.revision + 1);
-  assert.equal(revised.metrics.durationMinutes, 59);
+  assert.equal(revised.metrics.durationMinutes, 60);
   assert.equal(repository.getDashboard().workout_studio.draft?.latestEvaluation?.revision, revised.revision);
   assert.ok(repository.getDashboard().activity_log.some((event) => event.action === 'evaluated' && event.actor === 'site_tool'));
   assert.ok(repository.getDashboard().activity_log.some((event) => event.action === 'repaired' && event.actor === 'site_tool'));

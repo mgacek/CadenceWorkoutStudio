@@ -6,7 +6,7 @@ Cadence is a shared workout-composition workspace where an agent can turn athlet
 
 ## Demonstration prompt
 
-> Ask me for my current FTP and whether I’m riding indoors or outdoors. Then ask Cadence to create a 60-minute workout for threshold variability around 95% FTP, keep the training load below 75, protect Saturday’s ride, and include a 10-minute cooldown. Stop and let me edit the draft. After I say I’m done, evaluate my exact current revision, ask Cadence to repair any constraint conflicts, validate the repaired revision, and leave final approval to me.
+> Use Cadence to create a 60-minute indoor workout for a rider with an FTP of 286 watts. Target threshold variability around 95% FTP, keep training load below 75, and include a 10-minute cooldown. Create the draft and stop so I can edit it. After I say I’m done, evaluate my exact current revision, repair any constraint conflicts while preserving threshold time and the cooldown, validate the repaired revision, and leave final approval to me.
 
 ## Video source of truth
 

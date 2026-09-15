@@ -190,6 +190,28 @@ export function createTemplateBlocks(templateId: WorkoutTemplateId, targetFtpPer
   ];
 }
 
+/** Expand consecutive work blocks and their recovery into chronological sets.
+ * Unequal repetition counts retain every requested step, in round order.
+ * Other blocks (including explicitly interleaved custom blocks) keep their order.
+ */
+export function expandWorkoutSteps(blocks: WorkoutBlock[]): WorkoutBlock[] {
+  const steps: WorkoutBlock[] = [];
+  for (let index = 0; index < blocks.length;) {
+    const group = [blocks[index++]];
+    if (group[0].type === 'work') {
+      while (index < blocks.length && blocks[index].type === 'work') group.push(blocks[index++]);
+      if (blocks[index]?.type === 'recovery') group.push(blocks[index++]);
+    }
+    const rounds = Math.max(...group.map((item) => item.repetitions));
+    for (let round = 0; round < rounds; round++) {
+      for (const item of group) {
+        if (round < item.repetitions) steps.push({ ...item, repetitions: 1 });
+      }
+    }
+  }
+  return steps;
+}
+
 const averageIntensity = (item: WorkoutBlock) => ((item.targetFtpPercent + (item.endFtpPercent ?? item.targetFtpPercent)) / 2) / 100;
 const zoneFor = (ftpPercent: number): keyof WorkoutMetrics['timeInZoneMinutes'] => ftpPercent < 60 ? 'recovery' : ftpPercent < 80 ? 'endurance' : ftpPercent < 90 ? 'tempo' : ftpPercent <= 105 ? 'threshold' : 'vo2';
 
@@ -495,13 +517,13 @@ export function serializeWorkoutJson(draft: WorkoutStudioDraft, ftpWatts: number
 const xml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 export function serializeWorkoutZwo(draft: WorkoutStudioDraft) {
   assertApprovedDraft(draft);
-  const intervals = draft.blocks.flatMap((item) => Array.from({ length: item.repetitions }, () => {
+  const intervals = expandWorkoutSteps(draft.blocks).map((item) => {
     const duration = Math.round(item.durationMinutes * 60);
     const power = (item.targetFtpPercent / 100).toFixed(2);
     const endPower = ((item.endFtpPercent ?? item.targetFtpPercent) / 100).toFixed(2);
     if (item.type === 'warmup') return `    <Warmup Duration="${duration}" PowerLow="${power}" PowerHigh="${endPower}" />`;
     if (item.type === 'cooldown') return `    <Cooldown Duration="${duration}" PowerLow="${power}" PowerHigh="${endPower}" />`;
     return `    <SteadyState Duration="${duration}" Power="${power}" />`;
-  }));
+  });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<workout_file>\n  <author>Cadence WebMCP</author>\n  <name>${xml(draft.name)}</name>\n  <description>${xml(draft.intent)}</description>\n  <sportType>bike</sportType>\n  <workout>\n${intervals.join('\n')}\n  </workout>\n</workout_file>\n`;
 }

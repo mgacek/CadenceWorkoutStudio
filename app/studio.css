@@ -271,3 +271,8 @@ body{margin:0;background:var(--studio-paper);color:var(--studio-ink)}
 }
 @media(max-width:850px){.split-repair-chooser{position:static;grid-template-columns:1fr 1fr;padding:12px}.split-repair-intro{grid-column:1/-1}}
 @media(max-width:520px){.split-repair-chooser{grid-template-columns:1fr}.split-repair-intro{grid-column:auto}}
+
+/* Chronological steps retain duration-proportional widths and reveal details on focus. */
+.split-score .split-interval{flex-basis:0;min-width:0}
+.split-score .split-interval>b,.split-score .split-interval>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.split-score .split-interval:hover>small,.split-score .split-interval:focus-visible>small{overflow:visible;max-width:none}

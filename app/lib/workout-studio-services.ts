@@ -261,7 +261,7 @@ export function createWorkoutStudioServices(
       persist(data);
       return data.workout_studio.library[0];
     },
-    recordExport(draftId: string, format: 'zwo' | 'json') {
+    recordExport(draftId: string, format: 'zwo' | 'fit') {
       const data = repository.getDashboard();
       assertApprovedDraft(current(data, draftId));
       log(data, 'human', 'exported', `Downloaded approved ${format.toUpperCase()} workout`);

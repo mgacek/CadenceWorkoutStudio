@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { Decoder, Stream } from '@garmin/fitsdk';
 
 type ToolName =
   | 'inspect_workout_studio'
@@ -72,9 +74,9 @@ test('canonical workout workflow persists the exact human-approved revision', as
   expect(approvedFingerprint).toContain('60 MIN');
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: /json/i }).click();
+  await page.getByRole('button', { name: /\.fit/i }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe('production-smoke-over-unders.json');
+  expect(download.suggestedFilename()).toBe('production-smoke-over-unders.fit');
   await expect(page.locator('.split-trace > div:not(.split-section-heading)')).toHaveCount(9);
 
   await page.reload();
@@ -89,14 +91,20 @@ test('ordinary UI validates, approves, exports, and reloads without WebMCP', asy
   await page.getByRole('button', { name: /^FTP/i }).click();
   await expect(page.getByRole('heading', { name: 'North Ridge Over-Unders' })).toBeVisible();
 
+  await expect(page.locator('.split-score .split-interval > b')).toHaveText(['Progressive warmup', 'Over', 'Under', 'Set recovery', 'Over', 'Under', 'Set recovery', 'Over', 'Under', 'Set recovery', 'Over', 'Under', 'Cooldown']);
+  await expect(page.getByRole('button', { name: /\.fit/i })).toBeDisabled();
   await page.getByRole('button', { name: /validate exact revision/i }).click();
   await expect(page.getByText(/checked .* awaiting you/i)).toBeVisible();
   await page.getByRole('button', { name: /approve exact revision/i }).click();
   await expect(page.getByText(/approved · export ready/i)).toBeVisible();
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: /json/i }).click();
-  expect((await downloadPromise).suggestedFilename()).toBe('north-ridge-over-unders.json');
+  await page.getByRole('button', { name: /\.fit/i }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('north-ridge-over-unders.fit');
+  const decoder = new Decoder(Stream.fromBuffer(await readFile((await download.path())!)));
+  expect(decoder.checkIntegrity()).toBe(true);
+  expect(decoder.read().errors).toEqual([]);
 
   await page.reload();
   await expect(page.getByText(/approved · export ready/i)).toBeVisible();

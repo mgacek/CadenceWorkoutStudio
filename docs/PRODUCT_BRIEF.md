@@ -31,7 +31,7 @@ Cadence and the agent complete one visible workflow:
 5. Evaluate the exact revision, including changes, metrics, guardrails, and tradeoffs.
 6. Let Cadence repair the exact revision toward a named outcome and validate the result.
 7. Let the athlete approve the exact validated revision.
-8. Export the approved revision as readable JSON or, for indoor rides, `.zwo`.
+8. Export the approved revision as a `.fit` workout or, for indoor rides, `.zwo`.
 9. Reload and verify that the current draft and decision state remain visible.
 
 ## Shared artifact
@@ -84,7 +84,7 @@ The ordinary UI supports context entry, template creation, direct editing, valid
 - Direct block editing, original-versus-current history, live metrics, and guardrails.
 - A visible WebMCP inspector that lists exactly seven authoritative tools, runtime mode, safe examples, recent activity, and the human-only boundary.
 - Site tools for inspection, complete context confirmation, intent-driven proposal, structured block replacement, exact-revision evaluation, bounded repair, and validation.
-- Exact-revision human approval and approval-gated JSON or indoor `.zwo` export.
+- Exact-revision human approval and approval-gated FIT or indoor `.zwo` export.
 - Browser-local persistence and a deliberate human-only reset.
 - Responsive, keyboard-accessible operation without WebMCP.
 - Public live deployment and a complete public repository.
@@ -114,3 +114,9 @@ Avoid “AI cycling coach with WebMCP.” Use:
 - Approval and export are impossible until the exact current revision validates.
 - A reload retains the current browser-local state; reset restores the canonical synthetic demo.
 - The live app remains fully usable when WebMCP is unavailable.
+
+## Workout execution and files
+
+Consecutive work blocks form a set. Repetitions run in round order, with the following recovery block interleaved between sets (for example, Over → Under → Recovery, then repeat). Unequal repetition counts preserve every requested step in round order. Explicit custom block order is retained. The timeline and workout exports share this expansion.
+
+FIT exports contain timed cycling power steps in watts based on the confirmed FTP. Warmup and cooldown ramps are approximated by steps of at most one minute; `.zwo` retains native ramps. Garmin's official FIT SDK encodes the files. Approval and export remain human-only.

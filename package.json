@@ -17,6 +17,7 @@
     "release:check": "node scripts/release-check.mjs"
   },
   "dependencies": {
+    "@garmin/fitsdk": "^21.214.0",
     "next": "16.3.3",
     "react": "19.2.8",
     "react-dom": "19.2.8"

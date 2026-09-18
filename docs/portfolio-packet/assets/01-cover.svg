@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-label="Cadence: bounded agent actions, one shared draft, human approval"><title>Cadence: bounded agent actions, one shared draft, human approval</title><rect width="1600" height="1000" fill="#141912"/><style>text{font-family:Arial,sans-serif;fill:#f3f1e7}.muted{fill:#adb5a6}.lime{fill:#d9f747}.label{font-size:22px;letter-spacing:2px}.body{font-size:26px}</style>
+<text x="270" y="210" class="label lime">CADENCE / SYNTHETIC CHALLENGE PROTOTYPE</text>
+<text x="270" y="310" font-size="70" font-weight="700">One shared workout.</text><text x="270" y="390" font-size="70" font-weight="700">An explicit human decision.</text>
+<path d="M290 575 H1280" stroke="#74845d" stroke-width="3"/>
+<rect x="270" y="485" width="310" height="180" rx="12" fill="#283022"/><rect x="635" y="485" width="310" height="180" rx="12" fill="#354126"/><rect x="1000" y="485" width="310" height="180" rx="12" fill="#d9f747"/>
+<text x="300" y="535" class="label muted">AGENT</text><text x="300" y="583" class="body">Intent + constraints</text><text x="300" y="625" class="body">Seven page tools</text>
+<text x="665" y="535" class="label muted">CADENCE</text><text x="665" y="583" class="body">Compose + repair</text><text x="665" y="625" class="body">Validate revision</text>
+<text x="1030" y="535" style="fill:#141912" class="label">RIDER</text><text x="1030" y="583" style="fill:#141912" class="body">Review + approve</text><text x="1030" y="625" style="fill:#141912" class="body">Export that revision</text>
+<text x="270" y="750" class="body muted">Scope and authority made visible in the product.</text>
+<text x="270" y="803" font-size="18" class="muted">Source-derived illustration • E01–E04 • bee76a98 • 2026-09-17</text></svg>

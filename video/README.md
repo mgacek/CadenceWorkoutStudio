@@ -37,3 +37,13 @@ Render the representative QA still:
 ```console
 npm run still
 ```
+
+## Short walkthrough
+
+`CadenceWalkthrough` is a separate 30-second, 1080p silent overview using the existing August 29 product captures. It is a presentation of recorded screens, not a newly recorded live browser session. It leaves the original challenge demo unchanged.
+
+```console
+npx remotion render CadenceWalkthrough ../artifacts/cadence-walkthrough-short.mp4
+```
+
+Edit the short composition in `src/walkthrough/Walkthrough.tsx`. The MP4 is written to `artifacts/cadence-walkthrough-short.mp4` at the repository root.

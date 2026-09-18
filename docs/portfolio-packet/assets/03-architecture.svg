@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-label="Shared services connect the manual UI and seven tools to deterministic rules and synthetic storage"><title>Shared services connect the manual UI and seven tools to deterministic rules and synthetic storage</title><rect width="1600" height="1000" fill="#141912"/><style>text{font-family:Arial,sans-serif;fill:#f3f1e7}.muted{fill:#adb5a6}.lime{fill:#d9f747}.label{font-size:22px;letter-spacing:2px}.body{font-size:26px}</style>
+<text x="100" y="105" class="label lime">CADENCE / SOURCE-DERIVED ARCHITECTURE</text>
+<text x="100" y="170" font-size="44">Two entry points. One domain model.</text>
+<g fill="none" stroke="#9bab80" stroke-width="3"><path d="M440 300 H690 V415 M1160 300 H910 V415 M800 540 V605 M1010 690 H1120"/></g>
+<rect x="100" y="240" width="530" height="125" rx="10" fill="#283022"/><rect x="970" y="240" width="530" height="125" rx="10" fill="#283022"/>
+<text x="130" y="290" class="body">External browser agent</text><text x="130" y="333" class="body muted">Seven tools → narrow adapter</text>
+<text x="1000" y="290" class="body">Rider → Split Studio UI</text><text x="1000" y="333" class="body muted">Visible state + human release controls</text>
+<rect x="470" y="415" width="660" height="125" rx="10" fill="#d9f747"/><text x="510" y="465" font-size="32" style="fill:#141912">Shared workout services</text><text x="510" y="510" class="body" style="fill:#141912">Persist • update UI • record activity</text>
+<rect x="590" y="605" width="420" height="180" rx="10" fill="#354126"/><text x="625" y="655" class="body">Deterministic domain</text><text x="625" y="700" class="body muted">Templates, metrics, repairs</text><text x="625" y="743" class="body muted">Revision / validation gates</text>
+<rect x="100" y="625" width="380" height="135" rx="10" fill="#283022"/><text x="130" y="677" class="body">Synthetic repository</text><text x="130" y="723" class="body muted">Browser-local persistence</text>
+<path d="M280 625 V475 H470" fill="none" stroke="#9bab80" stroke-width="3"/>
+<rect x="1120" y="625" width="380" height="135" rx="10" fill="#283022"/><text x="1150" y="677" class="body">Approved revision only</text><text x="1150" y="723" class="body muted">Shared steps → FIT / ZWO</text>
+<text x="100" y="880" font-size="23" class="muted">No in-app model inference or private backend. Human controls are a workflow boundary, not authentication.</text>
+<text x="100" y="937" font-size="18" class="muted">Newly authored conceptual diagram • E02–E06 • bee76a98 • 2026-09-17 • Not a runtime trace</text></svg>

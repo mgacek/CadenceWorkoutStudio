@@ -1,0 +1,17 @@
+%% Conceptual source-derived diagram, 2026-09-17, bee76a98. Not a runtime trace.
+flowchart TD
+    Agent[External browser agent: structured intent] --> Tools[Seven WebMCP page tools]
+    Tools --> Services[Shared workout services]
+    Rider[Rider] --> UI[Split Studio manual UI]
+    UI --> Services
+    Services --> Domain[Deterministic templates, metrics, repair and revision gates]
+    Services <--> Repo[Synthetic repository / localStorage]
+    Services --> Visible[Visible draft, evaluation and activity]
+    Visible --> UI
+    Rider --> Approval[Human UI: approve validated revision]
+    Approval --> Services
+    UI --> Export[Human UI: export approved revision]
+    Export --> Gate[Approval guard]
+    Gate --> Steps[Shared chronological step expansion]
+    Steps --> FIT[FIT SDK: timed watts, stepped ramps]
+    Steps --> ZWO[Indoor ZWO: native ramps]

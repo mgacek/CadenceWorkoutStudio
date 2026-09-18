@@ -1,0 +1,110 @@
+{
+  "capturedAt": "2026-09-17T15:11:20.474Z",
+  "sourceRevision": "bee76a984f05625a2ca6a0315db136924d3b5bad",
+  "browser": "151.0.7922.34",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "deviceScaleFactor": 1,
+  "runtime": "local production build; explicit test bridge; no native WebMCP or live model",
+  "pageErrors": [],
+  "proposal": {
+    "revision": 1,
+    "metrics": {
+      "durationMinutes": 60,
+      "intensityFactor": 0.73,
+      "trainingLoad": 53,
+      "timeInZoneMinutes": {
+        "recovery": 25,
+        "endurance": 11,
+        "tempo": 0,
+        "threshold": 24,
+        "vo2": 0
+      }
+    }
+  },
+  "edited": {
+    "revision": 2,
+    "metrics": {
+      "durationMinutes": 65,
+      "intensityFactor": 0.72,
+      "trainingLoad": 56,
+      "timeInZoneMinutes": {
+        "recovery": 25,
+        "endurance": 16,
+        "tempo": 0,
+        "threshold": 24,
+        "vo2": 0
+      }
+    }
+  },
+  "evaluation": {
+    "draftId": "draft-61c7b3b8-11a8-4c7a-b28e-a00300dff779",
+    "revision": 2,
+    "evaluatedAt": "2026-09-17T15:11:20.138Z",
+    "summary": "1 blocking constraint found on revision 2.",
+    "blockingIssues": [
+      {
+        "code": "available_time",
+        "severity": "error",
+        "message": "65 minutes exceeds the 60-minute time limit."
+      }
+    ],
+    "warnings": [],
+    "changedBlocks": [
+      {
+        "blockId": "warmup",
+        "label": "Progressive warmup",
+        "changes": [
+          "Duration 11→16 minutes"
+        ]
+      }
+    ],
+    "recommendations": [
+      {
+        "code": "available_time",
+        "action": "Recover time from easy recovery or warmup blocks before removing quality work.",
+        "tradeoff": "Less easy spinning increases execution density."
+      }
+    ],
+    "protectedSessionImpact": "preserved",
+    "metrics": {
+      "durationMinutes": 65,
+      "intensityFactor": 0.72,
+      "trainingLoad": 56,
+      "timeInZoneMinutes": {
+        "recovery": 25,
+        "endurance": 16,
+        "tempo": 0,
+        "threshold": 24,
+        "vo2": 0
+      }
+    },
+    "constraints": {
+      "availableMinutes": 60,
+      "maxTrainingLoad": 75,
+      "cooldownMinutes": 10,
+      "preserveProtectedSession": true
+    },
+    "visibleView": "workout_studio"
+  },
+  "repaired": {
+    "revision": 3,
+    "metrics": {
+      "durationMinutes": 60,
+      "intensityFactor": 0.73,
+      "trainingLoad": 53,
+      "timeInZoneMinutes": {
+        "recovery": 25,
+        "endurance": 11,
+        "tempo": 0,
+        "threshold": 24,
+        "vo2": 0
+      }
+    }
+  },
+  "reloadApproved": true,
+  "approval": "Automated click of ordinary human-facing UI for synthetic capture; not a real rider decision",
+  "export": "Controls captured; no export in this capture run"
+}

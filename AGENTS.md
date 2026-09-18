@@ -27,3 +27,17 @@ The challenge edition runs without Wahoo, HealthKit, personal athlete records, O
 ## Completion gate
 
 Do not call the submission ready until a fresh browser session can complete inspect → confirm context → propose → edit → evaluate → repair → validate → human approve → export → reload → verify against the public deployment. The equivalent create/edit/validate/approve/export workflow must also pass through the ordinary human UI without WebMCP.
+
+## Agent skills
+
+### Issue tracker
+
+Track issues and specs in GitHub Issues for `mgacek/CadenceWorkoutStudio`. Before ticket operations, read `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the five canonical triage labels. Before triaging, read `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Use a single-context layout: root `CONTEXT.md` and `docs/adr/`. Before domain exploration, read `docs/agents/domain.md`.
